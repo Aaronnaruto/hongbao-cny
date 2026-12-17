@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>art sample</title>
+<style>body{margin:0;background:#111}canvas{display:block;image-rendering:pixelated}</style></head>
+<body><canvas id="out"></canvas>
+<script src="art.js"></script>
+<script>
+{
+const {T, C, R, floor, wallTop, wallFace, P, person} = ART;
+
+const MAP = [
+"###########MM###########",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#######.#......#.#######",
+"#.....#..........#.....#",
+"#..............HH......#",
+"#.....#..........#.....#",
+"#######.#RR..###.#######",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"##########....##########",
+"=......................=",
+"=......................=",
+"========================"];
+const ROWS = MAP.length, COLS = 24;
+const isW = (c, r) => r < 0 || r >= ROWS || c < 0 || c >= COLS || '#=RM'.includes(MAP[r][c]);
+const rooms = [{x:1,y:1,w:7,h:5,k:'tatami'},{x:9,y:1,w:6,h:5,k:'wood'},{x:16,y:1,w:7,h:5,k:'tile'},{x:1,y:7,w:5,h:3,k:'tile'},{x:7,y:7,w:10,h:3,k:'wood'},{x:18,y:7,w:5,h:3,k:'tile'},
+  {x:1,y:11,w:7,h:7,k:'tatami'},{x:9,y:11,w:6,h:7,k:'wood'},{x:16,y:11,w:7,h:7,k:'tatami'},{x:0,y:19,w:24,h:3,k:'yard'}];
+const kindAt = (c, r) => { if (r >= 17 && r <= 18 && c >= 10 && c <= 13) return 'stone'; const o = rooms.find(o => c >= o.x && c < o.x + o.w && r >= o.y && r < o.y + o.h); return o ? o.k : 'wood'; };
+const faceDeco = {'8,6': (g, x, y) => P.picture(g, x, y, 1), '15,6': (g, x, y) => P.fuku(g, x, y), '13,10': (g, x, y) => P.shoji(g, x, y, true), '14,10': (g, x, y) => P.shoji(g, x, y, true),
+  '9,10': (g, x, y) => P.packetBoard(g, x, y, 2), '10,10': () => {}};
+
+const nat = document.createElement('canvas'); nat.width = COLS * T; nat.height = ROWS * T;
+const g = nat.getContext('2d'); g.imageSmoothingEnabled = false;
+// floors
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!isW(c, r)) floor(g, kindAt(c, r), c, r);
+// decorative floor layers
+P.rug(g, 10 * T + 4, 11 * T + 10, 56, 30);
+P.stepEdge(g, 10 * T, 17 * T, 4 * T);
+// walls: tops first, then faces (faces overlap 8px into the floor below)
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isW(c, r)) { const face = r + 1 < ROWS && !isW(c, r + 1); if (!face) wallTop(g, c, r, isW); }
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isW(c, r) && r + 1 < ROWS && !isW(c, r + 1)) { if (kindAt(c, r + 1) === 'yard') ART.wallFaceExt(g, c, r, isW); else wallFace(g, c, r, isW, faceDeco[c + ',' + r]); }
+// fence row in yard
+for (let c = 0; c < COLS; c++) { const x = c * T, y = 21 * T; R(g, x, y, T, T, C.yard[0]); R(g, x, y + 4, T, 2, '#7a5a3a'); R(g, x, y + 10, T, 2, '#7a5a3a'); R(g, x + 3, y, 2, 14, '#6a4a2e'); R(g, x + 11, y, 2, 14, '#6a4a2e'); }
+// sliding door tracks at the entrance
+R(g, 10 * T, 18 * T + 1, 4 * T, 1, '#5b3a24'); R(g, 10 * T, 18 * T + 14, 4 * T, 1, '#5b3a24');
+// sprites sorted by their base y
+const sprites = [
+  {y: 12 * T, f: () => P.tvCabinet(g, 13 * T, 12 * T)},
+  {y: 13 * T - 1, f: () => P.zabuton(g, 10 * T, 13 * T + 1, '#3e63dd')},
+  {y: 13 * T - 1, f: () => P.zabuton(g, 13 * T, 13 * T + 1, '#46a758')},
+  {y: 13 * T, f: () => P.chabudai(g, 11 * T, 13 * T)},
+  {y: 16 * T, f: () => P.andon(g, 14 * T, 16 * T)},
+  {y: 16 * T, f: () => P.plant(g, 9 * T, 16 * T)},
+  {y: 10 * T, f: () => P.plant(g, 16 * T, 10 * T)},
+  {y: 18 * T, f: () => P.shoeRack(g, 14 * T, 18 * T)},
+  {y: 18 * T, f: () => P.umbrella(g, 9 * T, 18 * T)},
+  {y: 17 * T + 9, f: () => { P.shoes(g, 10 * T + 4, 17 * T + 8, '#e5484d'); P.shoes(g, 12 * T + 2, 17 * T + 10, '#3e63dd'); P.shoes(g, 11 * T + 6, 18 * T + 3, '#f2c94c'); }},
+  {y: 244, f: () => person(g, 192, 244, {col: '#a8322a', tang: true, beard: true, bald: true}, 'd')},
+  {y: 270, f: () => person(g, 176, 270, {col: '#3e63dd', deco: 'crown'}, 'd')},
+  {y: 270, f: () => person(g, 208, 270, {col: '#e54899', deco: 'bow', hair: '#4a2a20'}, 'd')},
+  {y: 196, f: () => person(g, 190, 196, {col: '#f2c94c', deco: 'lion'}, 'l')},
+  {y: 300, f: () => P.lantern(g, 192, 266)},
+  {y: 300, f: () => P.lantern(g, 128, 150)},
+].sort((a, b) => a.y - b.y);
+sprites.forEach(s => s.f());
+
+// crop, upscale, light
+const cx = 6 * T, cy = 5 * T + 8, cw = 12 * T, ch = 14 * T, S = 4;
+const out = document.getElementById('out'); out.width = cw * S; out.height = ch * S;
+const o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+o.drawImage(nat, cx, cy, cw, ch, 0, 0, cw * S, ch * S);
+const px = (x, y) => [(x - cx) * S, (y - cy) * S];
+// dusk ambient
+o.globalCompositeOperation = 'multiply'; o.fillStyle = '#d4cfe8'; o.fillRect(0, 0, out.width, out.height);
+// warm light pools: falloff ~ (1 - d²/r²)²
+o.globalCompositeOperation = 'screen';
+const pool = (x, y, r, col, a) => { const [X, Y] = px(x, y), rr = r * S, gr = o.createRadialGradient(X, Y, 0, X, Y, rr);
+  for (let i = 0; i <= 8; i++) { const d = i / 8, v = Math.pow(1 - d * d, 2) * a; gr.addColorStop(d, `rgba(${col},${v.toFixed(3)})`); }
+  o.fillStyle = gr; o.fillRect(X - rr, Y - rr, rr * 2, rr * 2); };
+pool(14 * T + 8, 15 * T + 2, 46, '255,190,110', 0.42);
+pool(192, 258, 40, '255,120,80', 0.32);
+pool(160, 168, 30, '255,120,90', 0.18);
+pool(128, 146, 40, '255,140,90', 0.30);
+pool(14 * T, 11 * T + 2, 36, '255,200,130', 0.28);
+pool(13 * T + 10, 11 * T - 6, 16, '120,170,255', 0.20);
+// vignette
+o.globalCompositeOperation = 'multiply';
+const vg = o.createRadialGradient(out.width / 2, out.height / 2, out.height * 0.35, out.width / 2, out.height / 2, out.height * 0.75);
+vg.addColorStop(0, 'rgba(255,255,255,1)'); vg.addColorStop(1, 'rgba(120,110,140,1)'); o.fillStyle = vg; o.fillRect(0, 0, out.width, out.height);
+o.globalCompositeOperation = 'source-over';
+window.__done = true;
+}
+</script></body></html>

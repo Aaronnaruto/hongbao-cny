@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>新年红包大闯关</title>
+<meta name="claude:search" content="A family New Year party game in a cosy pixel-art Japanese-style house decorated for Chinese New Year: players make a little block character on their phone, gather in the yard, walk into the house together and play three puzzle levels hidden in its rooms: an 8x8 Slitherlink loop puzzle, three games of Heavy 13 (rocks stacked on three cat-guarded scales, pushing one to 13 costs penalties) and a ten-question Count the Rectangles race. The combined ranking decides how many packets each player picks from a wall of 20 red packets. Each level has a practice mode; pixel-style top-down walking game with an on-screen joystick, played together online.">
+<style>
+:root{color-scheme:dark;--bg:#16171c;--panel:rgba(26,27,34,.92);--ink:#f2ead8;--dim:#a8a293;--gold:#c9a45a;--gold2:#8a6d36;--red:#d9463b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:var(--ink);background:#2a2b33;border:1px solid var(--gold2);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.main{background:var(--red);border-color:#f0b35a;font-weight:700}
+button:disabled{opacity:.45}
+.hidden{display:none!important}
+.glass{background:var(--panel);border:1px solid var(--gold2);box-shadow:inset 0 0 0 1px rgba(201,164,90,.18);border-radius:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#create{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;padding:16px 16px 32px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#create h1{margin:6px 0 0;font-size:30px;line-height:1.1;color:#ffd98a;letter-spacing:1px}
+#create .sub{color:var(--dim);font-size:13px;margin-top:-8px}
+#pv{width:132px;height:132px;image-rendering:pixelated;background:#2a2b33;border:1px solid var(--gold2);border-radius:10px}
+.row{width:100%;max-width:420px}
+.lbl{font-size:13px;color:var(--dim);margin-bottom:6px}
+.sw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.sw button{padding:0;min-height:40px;border-radius:50%;aspect-ratio:1;border:2px solid transparent}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
+.dc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dc button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:12px}
+.dc button.on{background:#4a3a1e;border-color:#ffd98a}
+.dc canvas{width:40px;height:40px;image-rendering:pixelated}
+#nm{width:100%;font-size:16px;padding:12px;border-radius:8px;border:1px solid var(--gold2);background:#22232a;color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:center;padding:12px;border-radius:8px;border:1px solid var(--gold2);background:#22232a}
+.chk input{width:22px;height:22px;accent-color:#d9463b}
+#go{width:100%;font-size:17px}
+#netc{font-size:12px;color:var(--dim)}
+</style>
+<section id="create">
+  <h1>新年红包大闯关</h1>
+  <div class="sub">测试版 · 先做一个自己的小人</div>
+  <canvas id="pv" width="132" height="132"></canvas>
+  <div class="row"><div class="lbl">颜色</div><div class="sw" id="sw"></div></div>
+  <div class="row"><div class="lbl">装饰</div><div class="dc" id="dc"></div></div>
+  <div class="row"><div class="lbl">名字</div><input id="nm" maxlength="6" placeholder="最多 6 个字" autocomplete="off"></div>
+  <label class="row chk"><input type="checkbox" id="mom"><span>我是妈咪 ✿<br><small style="color:var(--dim)">每关多 2 次提示，红包另外 +3</small></span></label>
+  <button class="row main" id="go">进入操场</button>
+  <div id="netc">联机连接中…</div>
+  <button id="reset" style="min-height:36px;font-size:12px;background:none;border-color:#444;color:var(--dim)">清除我的进度（重新测试用）</button>
+</section>
+
+<style>
+#game{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center}
+#vw{position:relative;width:min(100vw,calc((100vh - 190px) * 256 / 224));aspect-ratio:256/224;flex:none}
+#cv{width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
+#dlg{position:absolute;left:3%;right:3%;bottom:3%;min-height:30%;padding:12px 14px 14px;font-size:clamp(14px,3.8vw,17px)}
+#dlg .nm{position:absolute;top:-14px;left:12px;background:#3a2a14;border:1px solid var(--gold);border-radius:6px;padding:1px 10px;font-size:13px;color:#ffd98a}
+#dlg .ar{position:absolute;right:12px;bottom:6px;color:var(--gold);animation:bl .8s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+#bar{width:100%;max-width:640px;padding:8px 10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+#st{flex:1 1 200px;color:#ffe6b0}
+#chips{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+.chip{display:flex;align-items:center;gap:4px;font-size:12px;background:#24252c;border-radius:20px;padding:2px 8px 2px 4px}
+.chip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#bar button{min-height:36px;padding:6px 10px;font-size:13px}
+#pad{flex:1;width:100%;max-width:640px;display:flex;justify-content:space-between;align-items:center;padding:6px 22px 14px}
+#joy{width:130px;height:130px;border-radius:50%;background:#23242b;border:1px solid var(--gold2);position:relative;touch-action:none}
+#knob{position:absolute;left:41px;top:41px;width:48px;height:48px;border-radius:50%;background:#45464f;border:1px solid var(--gold)}
+#abtn{width:86px;height:86px;border-radius:50%;font-size:28px;font-weight:800;background:var(--red);border:2px solid #f0b35a;touch-action:none}
+#fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,200,0) 0,rgba(10,10,14,1) 70%);opacity:0}
+</style>
+<section id="game" class="hidden">
+  <div id="vw">
+    <canvas id="cv"></canvas>
+    <div id="dlg" class="glass hidden"><div class="nm"></div><div class="tx"></div><div class="ar">▼</div></div>
+  </div>
+  <div id="bar"><div id="st"></div><span id="btns"></span><div id="chips"></div></div>
+  <div id="pad"><div id="joy"><div id="knob"></div></div><button id="abtn">A</button></div>
+</section>
+<div id="fx"></div>
+<div id="fx2"></div>
+<style>#fx2{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:8;background:#0b0b0e}
+.modal:not(.hidden) .glass{animation:pop .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+#pz,#h3,#r3,#game{animation:fin .35s ease-out}
+@keyframes fin{from{opacity:0}to{opacity:1}}</style>
+
+<style>
+#pz{position:fixed;inset:0;background:#1d1e24;display:flex;flex-direction:column}
+#pzh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--gold2)}
+#pzh b{font-size:17px;color:#ffd98a}
+#tm{font:700 20px ui-monospace,Menlo,monospace;color:#fff}
+#pzb{flex:1;display:flex;align-items:center;justify-content:center;padding:8px;min-height:0}
+#pc{touch-action:none;background:#e9e6df;border-radius:6px}
+#pzf{display:flex;gap:10px;padding:8px 10px 14px;align-items:flex-end}
+#minis{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mini{display:flex;gap:6px;align-items:center;background:#26272e;border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.3;overflow:hidden}
+.mini>div{flex:1;overflow:hidden}.mini>div>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini canvas{width:28px;height:28px;image-rendering:pixelated;flex:none}
+.mini .s{color:var(--dim)}
+.mini.ok .s{color:#9be29b}
+#tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:36%;flex:none}
+#tools button{min-height:42px;padding:6px;font-size:13px}
+#tools button.on{background:#4a3a1e;border-color:#ffd98a}
+#hint{grid-column:span 2;background:#5a2a46;border-color:#ff9fd0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal .glass{max-width:420px;width:100%;padding:18px;max-height:90vh;overflow:auto;touch-action:pan-y}
+.modal h2{margin:0 0 8px;color:#ffd98a;font-size:22px}
+.modal ol,.modal ul{padding-left:20px;margin:8px 0}
+.modal button{width:100%;margin-top:12px}
+#cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:800 120px ui-monospace,monospace;color:#ffd98a;text-shadow:0 4px 0 #6b2a20;pointer-events:none;z-index:6}
+.rk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #333}
+.rk b{width:42px;color:#ffd98a}
+.rk canvas{width:32px;height:32px;image-rendering:pixelated}
+.rk span{flex:1}
+</style>
+<section id="pz" class="hidden">
+  <div id="pzh"><b id="pzt">第一关 · 数回 8×8</b><span id="tm">00:00</span></div>
+  <div id="pzb"><canvas id="pc"></canvas></div>
+  <div id="pzf">
+    <div id="minis"></div>
+    <div id="tools">
+      <button id="mLine" class="on">画线</button><button id="mX">标 ✕</button>
+      <button id="undo">撤销</button><button id="clr">清空</button>
+      <button id="hint" class="hidden">妈咪提示（2）</button>
+      <button id="dexit" class="hidden" style="grid-column:span 2">结束试玩</button>
+    </div>
+  </div>
+</section>
+
+<div id="rules" class="modal hidden"><div class="glass">
+  <h2 id="rt"></h2>
+  <div id="rb"></div>
+  <div class="two"><button id="demoBtn">先试玩</button><button class="main" id="ok">确定开始</button></div>
+  <div id="ackw" style="text-align:center;color:var(--dim);font-size:13px;margin-top:8px"></div>
+</div></div>
+<template id="tr1"><ol>
+    <li>在点和点之间画线，连成<b>一个完整的大圈</b>：只能一圈，不能交叉，也不能分岔。</li>
+    <li>格子里的数字 = 这一格四条边里有几条线。</li>
+    <li>空白格子几条都可以。</li>
+  </ol>
+  <div class="note">操作：点两点之间画线，再点一下取消；手指拖过去可以连续画；切到「标 ✕」可以标记一定不画的边。大家解同一题，不限时间，越快完成名次越前。<br>可以先试玩一题 5×5 小题（不计时）。<b>只要还有人在试玩，正式计时就不会开始。</b></div></template>
+<template id="tr3"><ol>
+    <li>每题有一个数字格子，旁边的金框是这题的<b>目标和</b>。</li>
+    <li>数一数：有几个<b>长方形</b>里的数字加起来刚好等于目标和？单独一格也算，正方形也算。</li>
+    <li>长方形由相连的格子组成，横平竖直。空白格 = 0；黑色挖空的格子不能包进去；负数要减掉。</li>
+    <li>输入总数按「确定」。<b>最先答对的人抢下这题</b>；答错要等 5 秒才能再答。</li>
+    <li>每题 3 分钟，共 <b>10 题，一题比一题难</b>（格子变大、开始有空格、挖空和负数）。每题结束会把所有长方形一个一个亮出来。</li>
+    <li>抢下最多题的赢；一样多就比抢下那些题的总用时。</li>
+  </ol>
+  <div class="note">妈咪有 2 次提示，每次帮你亮出其中 1 个长方形 5 秒。可以先做 3 题例子熟悉规则（不计时）。<b>只要还有人在试玩，正式比赛就不会开始。</b></div></template>
+<template id="tr2"><ol>
+    <li>每人 7 块石头（重量 0–6）+ 7 个筹码：红 2、绿 2、蓝 2、彩色 1。</li>
+    <li>每回合大家同时<b>盖着</b>出 1 块石头 + 1 个筹码，然后一起翻开。</li>
+    <li>石头放上和筹码同色的秤台；彩色筹码可以自己选台。</li>
+    <li>放的顺序：出彩色的先放，然后石头大的先放；一样大就从拿着 ◆ 平手标记的人开始顺时针。</li>
+    <li>轮到你时可以 <b>Pass</b>：改成大家放完再放（先 Pass 的最后放；排在最后的人不能 Pass）。</li>
+    <li>你的石头让秤台 <b>≥ 13</b>：台上原本的石头全部归你，每颗罚 1 分（0 也算），台上只留你那颗。</li>
+    <li>最后被罚的人拿 ◆。一共 <b>8 回合</b>，罚分最少的赢；同分时比较晚被罚的排后面。</li>
+    <li>打完第 7 回合，每人换一套新的：石头 0–6，筹码<b>红、绿、蓝、彩色各 1 个</b>（秤台上的石头留着），用在第 8 回合。</li>
+    <li>妈咪特权：<b>可以偷看 1 次</b>，自己出牌前，看一个已经出牌的人这回合选了什么颜色的筹码。</li>
+  </ol>
+  <div class="note">可以先跟三只猫教练试玩 5 回合。<b>只要还有人在试玩，正式游戏就不会开始。</b></div></template>
+
+<div id="rank" class="modal hidden"><div class="glass">
+  <h2 id="rkt">第一关成绩</h2>
+  <div id="rkl"></div>
+  <div class="two"><button id="ovro">看总排名</button><button class="main" id="home">回到家里</button></div>
+</div></div>
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.note{color:var(--dim);font-size:13px}
+#h3{position:fixed;inset:0;background:#18191e;display:flex;flex-direction:column;align-items:center}
+#h3h{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 124px 10px 14px;border-bottom:1px solid var(--gold2)}
+#h3h b{font-size:17px;color:#ffd98a}
+#hc{width:min(100vw,calc((100vh - 430px) * 256 / 176));aspect-ratio:256/176;image-rendering:pixelated;display:block;flex:none}
+#h3m{width:100%;max-width:560px;padding:8px 12px;font-size:14px;min-height:44px;color:#ffe6b0}
+#h3c{width:100%;max-width:560px;padding:0 10px 14px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y}
+#h3c .lbl{margin:0}
+.cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cards button{padding:0;min-height:52px;font:800 20px ui-monospace,Menlo,monospace;background:#9d9a92;color:#1b1b20;border-color:#5b5c63}
+.chipsr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.chipsr button{min-height:46px;font-size:13px;color:#fff;font-weight:700}
+#h3c button.on{outline:3px solid #ffd98a;outline-offset:1px}
+#h3s{width:100%;max-width:560px;padding:6px 10px 0}
+#h3s table{width:100%;border-collapse:collapse;font-size:13px}
+#h3s th{font-weight:400;color:var(--dim);font-size:11px;padding:2px 4px;text-align:center}
+#h3s td{padding:3px 4px;text-align:center;border-top:1px solid #2c2d34}
+#h3s td.nm{text-align:left;white-space:nowrap}
+#h3s tr.me td{background:#2e2a1e}
+#h3s .now{color:#ffd98a}
+#h3s .tot{font-weight:800;color:#fff}
+#h3s .first{color:#f2c94c;font-weight:800}
+#h3s .note{margin-top:3px;font-size:11px}
+#h3c .peekb{background:#5a2a46;border-color:#ff9fd0}
+.peek{display:flex;gap:8px;align-items:center;background:#3a1f30;border:1px solid #ff9fd0;border-radius:8px;padding:8px 10px;font-size:14px}
+.peek i{width:22px;height:22px;border-radius:5px;flex:none;border:1px solid #1b1b20}
+.h3row{display:flex;gap:8px}.h3row button{flex:1}
+</style>
+<section id="h3" class="hidden">
+  <div id="h3h"><b id="h3t">第二关 · Heavy 13</b><span id="h3r"></span></div>
+  <canvas id="hc"></canvas>
+  <div id="h3s"></div>
+  <div id="h3m"></div>
+  <div id="h3c"></div>
+</section>
+<style>
+#r3{position:fixed;inset:0;background:#1d1e24;display:flex;flex-direction:column;align-items:center}
+#r3h{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 124px 10px 14px;border-bottom:1px solid var(--gold2)}
+#r3h b{font-size:17px;color:#ffd98a}
+#r3tm{font:700 20px ui-monospace,Menlo,monospace;color:#fff}
+#r3i{padding:8px 12px 0;font-size:16px;text-align:center}
+#r3i b{color:#ffd98a;font-size:21px}
+#r3b{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 8px}
+#r3g{flex:none;width:88px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:12px;background:#3a2a14;border:2px solid #ffd98a;box-shadow:0 0 0 4px rgba(255,217,138,.14),0 6px 0 #1b1b20}
+#r3g small{font-size:14px;color:#f2ead8;font-weight:700}
+#r3gn{font:900 50px/1 ui-monospace,Menlo,monospace;color:#ffd98a;text-shadow:0 3px 0 #6b2a20}
+
+#rc{border-radius:8px;background:#3a3b42}
+#r3m{min-height:22px;padding:0 12px;font-size:14px;color:#ffe6b0;text-align:center}
+#r3a{width:100%;max-width:440px;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
+#r3d{text-align:center;font:800 28px ui-monospace,Menlo,monospace;background:#26272e;border-radius:8px;padding:2px;border:1px solid var(--gold2)}
+#r3k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#r3k button{min-height:46px;font:700 20px ui-monospace,Menlo,monospace}
+#r3k.dim{opacity:.4;pointer-events:none}
+#r3hint{background:#5a2a46;border-color:#ff9fd0}
+#r3p{width:100%;max-width:440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px 10px 12px}
+</style>
+<section id="r3" class="hidden">
+  <div id="r3h"><b id="r3t">第三关 · 数方格</b><span id="r3tm"></span></div>
+  <div id="r3i"></div>
+  <div id="r3b"><canvas id="rc"></canvas><div id="r3g"><small>目标和</small><b id="r3gn">—</b></div></div>
+  <div id="r3m"></div>
+  <div id="r3a"><div id="r3d">—</div>
+    <div id="r3k"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="del">⌫</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="0">0</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="ok" class="main">确定</button></div>
+    <div class="h3row"><button id="r3hint" class="hidden">妈咪提示</button><button id="r3x" class="hidden">结束试玩</button></div>
+  </div>
+  <div id="r3p"></div>
+</section>
+<style>
+#wl{position:fixed;inset:0;background:#2a1412;display:flex;flex-direction:column;align-items:center}
+#wlh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 124px 10px 14px;border-bottom:1px solid var(--gold2)}
+#wlh b{font-size:17px;color:#ffd98a}
+#wc{width:min(100vw,calc((100vh - 300px) * 256 / 176));aspect-ratio:256/176;image-rendering:pixelated;display:block;flex:none;touch-action:manipulation}
+#wlm{width:100%;max-width:560px;padding:10px 12px;font-size:15px;min-height:46px;color:#ffe6b0;text-align:center}
+#wlp{width:100%;max-width:560px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 10px 12px}
+#wlo .glass{max-height:80vh;overflow:auto}
+.rk b{width:auto;min-width:42px;flex:none}
+.rk span{flex:none;white-space:nowrap}
+.rk small{flex:1;text-align:right;line-height:1.3}
+</style>
+<section id="wl" class="hidden">
+  <div id="wlh"><b>红包墙</b><span id="wlr"></span></div>
+  <canvas id="wc"></canvas>
+  <div id="wlm"></div>
+  <div id="wlp"></div>
+  <div id="wlo" class="modal hidden"><div class="glass">
+    <h2 id="wlot">总排名</h2>
+    <div id="wlol"></div>
+    <div class="two"><button id="wloc" class="hidden">复制结果</button><button id="wlob" class="main hidden">回到家里</button></div>
+  </div></div>
+</section>
+<div id="ovr" class="modal hidden"><div class="glass">
+  <h2>目前总排名</h2>
+  <div id="ovrme" style="color:#ffd98a;margin-bottom:6px"></div>
+  <div id="ovrt"></div>
+  <div class="note" style="margin-top:8px">怎么算：三关各自的名次加起来，<b>越小越前</b>（例：第1 + 第2 + 第1 = 4）。同分先比第三关，再比第二关、第一关。最后按总排名挑红包：第一名 6 个、第二名 4 个、第三名 2 个，妈咪另外 +3。</div>
+  <button class="main" id="ovrx">关闭</button>
+</div></div>
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-weight:400;color:var(--dim);font-size:11px;padding:3px 3px;text-align:center;white-space:nowrap}
+.tbl td:first-child,.tbl td:nth-child(n+3){white-space:nowrap}
+.tbl td{padding:5px 4px;text-align:center;border-top:1px solid #2c2d34;line-height:1.25}
+.tbl td.nm{text-align:left;white-space:nowrap}
+.tbl td small{display:block;color:var(--dim);font-size:10px}
+.tbl tr.me td{background:#2e2a1e}
+.tbl .first{color:#f2c94c;font-weight:800}
+.tbl .tot{font-weight:800;color:#fff;font-size:15px}
+.tbl .no{color:#555}
+</style>
+<div id="cd" class="hidden"></div>
+<div id="net2" class="hidden"></div>
+<button id="rst" class="hidden">↺ 重来</button>
+<button id="skip1" class="hidden">⏭ 跳过本关（测试用）</button>
+<style>#rst{position:fixed;top:6px;z-index:9;min-height:0;height:26px;line-height:1;padding:0 8px;font-size:11px;border-radius:7px;background:rgba(40,40,48,.82);border-color:#666;color:#ccc;right:6px}#rst.arm{background:#8b2b2b;border-color:#f0b35a;color:#fff}#skip1{position:fixed;top:6px;z-index:9;min-height:0;height:26px;line-height:1;padding:0 8px;font-size:11px;border-radius:7px;background:rgba(40,40,48,.82);border-color:#666;color:#ccc;right:66px}#pzh{padding-right:124px}#net2{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:12;max-width:92vw;padding:6px 12px;border-radius:999px;background:rgba(20,16,24,.92);border:1px solid #f0b35a;color:#ffe2a8;font-size:13px;pointer-events:none;text-align:center}</style>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const W = 256, H = 224, T = 16, STEP = 1000 / 60;
+
+/* ---------- data ---------- */
+const COLORS = ['#e5484d','#f08c2e','#f2c94c','#46a758','#3db9d3','#3e63dd','#8e4ec6','#e54899'];
+const DECOS = [['lion','狮子头'],['hat','帽子'],['cat','猫耳'],['bunny','兔耳'],['bow','蝴蝶结'],['crown','皇冠'],['orange','橘子头'],['none','不戴']];
+const MAP = [
+"###########MM###########",
+"#.BBB...#......#.KKKKF.#",
+"#.......#.cTTc.#.......#",
+"#..oo...#.cTTc.#.......#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#######.#......#.#######",
+"#.WQ..#........z.#..HH.#",
+"#......................#",
+"#.....#........p.#.....#",
+"#######.#RR..###.#######",
+"#....ff.#....VV#.ff...w#",
+"#.......#..UU..#......w#",
+"#.......#......#.......#",
+"#.......#......#.......#",
+"#.k.....#p....A#.......#",
+"#.......#......#.......#",
+"#.......#u....g#.......#",
+"##########....##########",
+"=........O....O........=",
+"=.Y..................Y.=",
+"=......................=",
+"=......................=",
+"=...LL..........PPP....=",
+"=...LL..........PPP....=",
+"=......................=",
+"=......................=",
+"=.Y..................Y.=",
+"=......................=",
+"========================"];
+const COLS = 24, ROWS = MAP.length, WW = COLS * T, WH = ROWS * T;
+const ROOMS = [
+  {n:'书房',x:1,y:1,w:7,h:5,f:'#c9c6c0'},{n:'饭厅',s:'第一关 · 数回',x:9,y:1,w:6,h:5,f:'#d4d0c6'},
+  {n:'厨房',x:16,y:1,w:7,h:5,f:'#c3c6c6'},{n:'厕所',x:1,y:7,w:5,h:3,f:'#bfc4c8'},
+  {n:'走廊',x:7,y:7,w:10,h:3,f:'#cdcac3'},{n:'浴室',x:18,y:7,w:5,h:3,f:'#bfc4c8'},
+  {n:'小孩房',s:'第二关 · Heavy 13',x:1,y:11,w:7,h:7,f:'#cbc5c8'},{n:'客厅',x:9,y:11,w:6,h:7,f:'#d6d2c9'},
+  {n:'主卧',s:'第三关 · 数方格',x:16,y:11,w:7,h:7,f:'#c8c4cc'},{n:'操场',x:1,y:19,w:22,h:10,f:'#aeb3a7'}];
+const PZ = {"clues":["...02...","......22","....21.1","13......","..3.2.02","....2..1","31..31..","..11..1."],"h":[[0,0,0,0,0,1,0,1],[0,0,0,0,1,0,1,0],[0,0,0,0,0,0,1,1],[0,1,0,0,1,0,1,0],[0,0,0,1,0,0,0,1],[1,0,1,0,0,0,0,0],[1,0,0,0,0,0,0,0],[1,0,0,0,1,0,0,0],[1,1,1,1,1,1,1,1]],"v":[[0,0,0,0,0,1,1,1,1],[0,0,0,0,1,0,0,0,1],[0,0,0,0,1,0,1,0,0],[0,1,1,0,0,1,0,1,0],[0,1,1,1,1,1,0,0,1],[1,0,0,0,1,1,0,0,1],[0,1,0,0,1,1,0,0,1],[1,0,0,0,0,0,0,0,1]],"full":["00002333","00012022","01012131","13112122","22332102","30112101","31013101","31112112"],"hints":[[5,1],[4,3]]};
+const NPC = {x:192, y:244, name:'福伯'};
+const MURAL = {x:192, y:26}, PWALL = {x:160, y:184};
+const CATS = [{x: 40, y: 222, s: 0}, {x: 72, y: 222, s: 1}, {x: 104, y: 222, s: 2}];
+const gateDown = () => G.phase === 'p2rules' || G.phase === 'p2go';
+const DEMO1 = {"clues":["0.3.2",".01..",".01.2","012..",".13.3"],"h":[[0,0,1,1,1],[0,0,1,1,0],[0,0,0,0,0],[0,0,1,1,0],[0,0,0,1,0],[0,0,1,0,1]],"v":[[0,0,1,0,0,1],[0,0,0,0,1,1],[0,0,0,0,1,1],[0,0,1,0,0,1],[0,0,1,1,1,1]],"full":["01322","00122","00122","01221","01333"],"hints":[]};
+const NPC_LINES = me => [
+  '新年快乐！欢迎来到我们家～我是今天的负责人，福伯。',
+  '家里有三个房间，各藏着一幅益智壁画，就是今天的三道关卡。',
+  '每一关大家解同一道题，越快解完，名次越前面。',
+  '三关闯完，按名次去红包墙挑红包：第一名 6 个，第二名 4 个，第三名 2 个。',
+  me.mom ? '妈咪另外多 3 个红包！解题时还有 2 次提示，记得用哦。' : '妈咪另外多 3 个红包，解题时还有提示特权哦。',
+  '红包墙我刚挂好了，就在客厅后面那面墙，门旁边。',
+  '准备好了就去饭厅，大家一起摸那幅数回壁画！'];
+
+/* ---------- storage ---------- */
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+const KEEP_MS = 6 * 3600e3;   // a game night; older saved progress is ignored
+const ss = (k, v) => { try {
+  if (v === undefined) {
+    const t = sessionStorage.getItem(k); if (t !== null) return JSON.parse(t);
+    const o = JSON.parse(localStorage.getItem('s_' + k)); if (o && Date.now() - o.at < KEEP_MS) { sessionStorage.setItem(k, JSON.stringify(o.v)); return o.v; } return null;
+  }
+  sessionStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('s_' + k, JSON.stringify({v, at: Date.now()}));
+} catch (e) { return null; } };
+const ssDel = k => { try { sessionStorage.removeItem(k); localStorage.removeItem('s_' + k); } catch (e) {} };
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/* ---------- state ---------- */
+const saved = ls('hb_char') || {};
+const me = {
+  id: ss('hb_id') || uid(), name: saved.name || '', col: saved.col || COLORS[0], deco: saved.deco || 'lion', mom: !!saved.mom,
+  x: 0, y: 0, f: 'd', scene: 'create', joined: ss('hb_joined') || 0, talked: !!ss('hb_talked'),
+  ready: ss('hb_ready') || '', ack: ss('hb_ack') || '', res1: ss('hb_res1') || null, moving: false, local: true, demo: '', h2: null, c3: null, p4: null, pk2: null };
+ss('hb_id', me.id);
+let G = {v: 0, phase: 'lobby', order: []};
+let netState = '联机：连接中…';
+let room = null, bots = [], remote = new Map(), hostSince = 0, cut = null, dlg = null, busyFx = false;
+const keys = {}, joy = {x: 0, y: 0};
+let aEdge = false, tNow = 0, lastPres = 0, presDirty = true, cam = {x: 0, y: 0};
+
+/* ---------- drawing a character ---------- */
+function lighten(hex, a) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const m = v => Math.round(v + (255 - v) * a);
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+function darken(hex, a) {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  return `rgb(${Math.round(r * (1 - a))},${Math.round(g * (1 - a))},${Math.round(b * (1 - a))})`;
+}
+function drawChar(g, x, y, p, t, moving, face) {
+  ART.person(g, x, y, {col: p.col, deco: p.deco, hair: p.mom ? '#5a3324' : p.hair, tang: p.tang, beard: p.beard, bald: p.bald}, face || 'd', moving ? 1 + Math.floor(t * 8) % 2 : 0);
+}
+function charIcon(p, px) {   // small portrait canvas for lists
+  const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const k = px / 36; g.setTransform(k, 0, 0, k, 0, 0); drawChar(g, 18, 34, p, 0, false, 'd'); return c;
+}
+
+/* ---------- character creation ---------- */
+function drawPreview() {
+  const g = $('#pv').getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 132, 132);
+  g.setTransform(3.6, 0, 0, 3.6, 0, 0); g.imageSmoothingEnabled = false;
+  drawChar(g, 18, 35, me, 0, false, 'd');
+}
+function iconFor(deco, col) {
+  return charIcon({col, deco}, 40);
+}
+function buildCreate() {
+  $('#sw').innerHTML = COLORS.map(c => `<button data-c="${c}" style="background:${c}" aria-label="颜色"></button>`).join('');
+  $('#sw').onclick = e => { const b = e.target.closest('button'); if (!b) return; me.col = b.dataset.c; syncCreate(); };
+  const dc = $('#dc'); dc.innerHTML = '';
+  DECOS.forEach(([k, n]) => { const b = document.createElement('button'); b.dataset.d = k; b.append(iconFor(k, me.col)); const s = document.createElement('span'); s.textContent = n; b.append(s); dc.append(b); });
+  dc.onclick = e => { const b = e.target.closest('button'); if (!b) return; me.deco = b.dataset.d; syncCreate(); };
+  $('#nm').value = me.name; $('#mom').checked = me.mom;
+  $('#mom').onchange = () => { me.mom = $('#mom').checked; };
+  $('#go').onclick = enterGame;
+  $('#reset').onclick = () => { for (const k of ['hb_talked','hb_ready','hb_ack','hb_res1','hb_pz','hb_joined']) ssDel(k); location.reload(); };
+  syncCreate();
+}
+function syncCreate() {
+  for (const b of $('#sw').children) b.classList.toggle('on', b.dataset.c === me.col);
+  for (const b of $('#dc').children) { b.classList.toggle('on', b.dataset.d === me.deco); const c = b.querySelector('canvas'); c.replaceWith(iconFor(b.dataset.d, me.col)); }
+  drawPreview();
+}
+function enterGame() {
+  const n = $('#nm').value.trim();
+  if (!n) { $('#nm').focus(); $('#nm').placeholder = '先写名字哦'; return; }
+  me.name = n.slice(0, 6); me.mom = $('#mom').checked;
+  ls('hb_char', {name: me.name, col: me.col, deco: me.deco, mom: me.mom});
+  if (!me.joined) { me.joined = Date.now(); ss('hb_joined', me.joined); }
+  graceUntil = performance.now() + 2500;   // first hear where the game is before acting as host
+  fade(enterGame2);
+}
+function enterGame2() {
+  $('#create').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#rst').classList.remove('hidden');
+  if (G.phase === 'lobby') resetLocal(true);
+  me.scene = 'world'; placeByPhase(true); presDirty = true; resize(); snapCam();
+  if (G.phase === 'p1rules' || G.phase === 'p1go') openPuzzle(false);
+}
+function placeByPhase(first) {
+  if (G.phase === 'lobby' || G.phase === 'walkin') {
+    for (let i = 0; i < 40; i++) { const x = (6 + Math.random() * 12) * T, y = (25 + Math.random() * 3) * T; if (!blocked(x, y)) { me.x = x; me.y = y; break; } }
+  } else { me.x = 184 + (Math.random() * 30 - 15); me.y = 17 * T + 10; }
+  me.f = 'u';
+}
+
+/* ---------- art ---------- */
+/* Pixel art renderer for the house (3/4 top-down). Draws at native size; lighting is added later at display size. */
+const ART = (() => {
+  const T = 16;
+  const C = {
+    ink: '#2b1d1a',
+    frame: '#74403a', frameHi: '#94574c', frameLo: '#4f2a25', post: '#5c312b',
+    paper: '#f2e2bf', paperDot: '#e3cc9f', paperShade: '#d9c193',
+    wain: '#9b5b3c', wainHi: '#b8714c', wainLo: '#74412a', base: '#4a2a20',
+    wood: ['#c98a52', '#c4854e', '#cd8f56', '#c2824b'], woodLine: '#9a5f38', woodSeam: '#ad6c3e', woodKnot: '#b07142', woodHi: '#dca068',
+    tat: '#c9c07c', tatLo: '#b4ab68', tatLine: '#a39b5c', tatEdge: '#5e6b38', tatEdgeHi: '#7c8a4a',
+    stone: ['#aaa59b', '#9f9a90', '#b4afa5'], grout: '#77726a',
+    tile: ['#d7dde0', '#cdd4d8'], tileLine: '#a9b3b8',
+    yard: ['#e2b76a', '#dbae61', '#e8c075'], yardLine: '#c99a52', grass: ['#5aa646', '#3f8a3a', '#78c457'],
+    shoji: '#f6efdc', shojiGlow: '#ffe2a8', shojiFrame: '#8a5a34',
+    red: '#d9463b', redLo: '#a92d24', gold: '#f2c94c', goldLo: '#c9973a',
+  };
+  // deterministic noise
+  const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
+  const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+
+  function floor(g, kind, c, r) {
+    const x = c * T, y = r * T;
+    if (kind === 'wood') {
+      for (let k = 0; k < 4; k++) {
+        const row = r * 4 + k, py = y + k * 4;
+        // planks are 40px long; each plank row is offset, colour varies per plank
+        for (let px = x; px < x + T; px++) {
+          const u = px + Math.floor(hash(row, 3) * 40), plank = Math.floor(u / 40), col = C.wood[Math.floor(hash(plank, row) * 4)];
+          R(g, px, py, 1, 4, col);
+          if (u % 40 === 0) R(g, px, py, 1, 3, C.woodLine);
+        }
+        R(g, x, py + 3, T, 1, C.woodSeam);
+        if (hash(c * 3 + 1, row) > 0.86) R(g, x + Math.floor(hash(c, row) * 10) + 3, py + 1, 3, 1, C.woodKnot);
+      }
+    } else if (kind === 'tatami') {
+      const horiz = ((Math.floor(c / 2) + r) % 2) === 0;
+      R(g, x, y, T, T, C.tat);
+      for (let i = 0; i < T; i += 2) horiz ? R(g, x, y + i, T, 1, C.tatLo) : R(g, x + i, y, 1, T, C.tatLo);
+      if (horiz) { R(g, x, y, T, 1, C.tatEdge); R(g, x, y + 1, T, 1, C.tatEdgeHi); R(g, x, y + T - 1, T, 1, C.tatEdge); if (c % 2 === 0) R(g, x, y, 1, T, C.tatLine); }
+      else { R(g, x, y, 1, T, C.tatEdge); R(g, x + 1, y, 1, T, C.tatEdgeHi); R(g, x + T - 1, y, 1, T, C.tatEdge); if (r % 2 === 0) R(g, x, y, T, 1, C.tatLine); }
+    } else if (kind === 'stone') {
+      R(g, x, y, T, T, C.grout);
+      const cells = [[0, 0, 7, 6], [8, 0, 8, 5], [0, 7, 5, 9], [6, 6, 10, 5], [6, 12, 10, 4]];
+      cells.forEach(([a, b, w, h], i) => { R(g, x + a, y + b, w - 1, h - 1, C.stone[Math.floor(hash(c * 5 + i, r) * 3)]); R(g, x + a, y + b, w - 1, 1, '#c3beb4'); });
+    } else if (kind === 'tile') {
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { R(g, x + i * 8, y + j * 8, 8, 8, C.tile[(i + j) % 2]); R(g, x + i * 8, y + j * 8 + 7, 8, 1, C.tileLine); R(g, x + i * 8 + 7, y + j * 8, 1, 8, C.tileLine); }
+    } else if (kind === 'yard') {
+      R(g, x, y, T, T, C.yard[Math.floor(hash(c, r) * 3)]);
+      R(g, x, y + T - 1, T, 1, C.yardLine); R(g, x + T - 1, y, 1, T, C.yardLine);
+      if (hash(c + 2, r + 7) > 0.7) R(g, x + 5, y + 6, 2, 1, C.yardLine);
+      if (hash(c + 5, r + 1) > 0.82) { R(g, x + 3, y + 9, 1, 3, C.grass[0]); R(g, x + 4, y + 8, 1, 4, C.grass[2]); R(g, x + 5, y + 10, 1, 2, C.grass[1]); }
+    }
+  }
+  // wall tile; face = true when the floor is below (we see its front)
+  function wallTop(g, c, r, isW) {
+    const x = c * T, y = r * T;
+    R(g, x, y, T, T, C.frame);
+    if (!isW(c, r - 1)) R(g, x, y, T, 1, C.frameHi); else R(g, x, y, T, 1, C.frame);
+    if (!isW(c - 1, r)) { R(g, x, y, 1, T, C.frameLo); R(g, x + 1, y, 1, T, C.frameHi); }
+    if (!isW(c + 1, r)) { R(g, x + T - 1, y, 1, T, C.frameLo); R(g, x + T - 2, y, 1, T, C.frameHi); }
+    if (!isW(c, r + 1)) R(g, x, y + T - 1, T, 1, C.frameLo);
+    // grain
+    for (let k = 0; k < 3; k++) if (hash(c * 7 + k, r) > 0.5) R(g, x + 3 + Math.floor(hash(c, r + k) * 9), y + 4 + k * 4, 3, 1, C.post);
+  }
+  function wallFaceExt(g, c, r, isW) {
+    const x = c * T, y = r * T;
+    R(g, x, y, T, 4, C.frame); R(g, x, y, T, 1, C.frameHi); R(g, x, y + 3, T, 1, C.frameLo);
+    R(g, x, y + 4, T, 18, '#9a6a42');
+    for (let i = 0; i < T; i += 4) { R(g, x + i, y + 4, 1, 18, '#7d5233'); R(g, x + i + 1, y + 4, 1, 18, '#ad7b4f'); }
+    R(g, x, y + 12, T, 2, '#6e4428'); R(g, x, y + 22, T, 2, '#4a2e1c');
+    if (!isW(c - 1, r)) R(g, x, y, 3, 24, C.post);
+    if (!isW(c + 1, r)) R(g, x + T - 3, y, 3, 24, C.post);
+  }
+  function wallFace(g, c, r, isW, deco) {
+    const x = c * T, y = r * T;           // face spans y+3 .. y+24 (8px into the floor tile below)
+    R(g, x, y, T, 4, C.frame); R(g, x, y, T, 1, C.frameHi); R(g, x, y + 3, T, 1, C.frameLo);
+    R(g, x, y + 4, T, 12, C.paper);
+    for (let i = 0; i < T; i += 4) for (let j = 0; j < 12; j += 4) if (((i + j) / 4 + c) % 2 === 0) { R(g, x + i + 1, y + 5 + j, 1, 1, C.paperDot); R(g, x + i, y + 6 + j, 3, 1, C.paperDot); R(g, x + i + 1, y + 7 + j, 1, 1, C.paperDot); }
+    R(g, x, y + 4, T, 1, C.paperShade);
+    R(g, x, y + 16, T, 1, C.wainHi); R(g, x, y + 17, T, 5, C.wain);
+    for (let i = 3; i < T; i += 5) R(g, x + i, y + 18, 1, 4, C.wainLo);
+    R(g, x, y + 22, T, 1, C.wainLo); R(g, x, y + 23, T, 1, C.base);
+    if (!isW(c - 1, r) || !isW(c - 1, r + 1) === false) {}
+    if (!isW(c - 1, r)) { R(g, x, y, 2, 24, C.post); R(g, x, y, 1, 24, C.frameLo); }
+    if (!isW(c + 1, r)) { R(g, x + T - 2, y, 2, 24, C.post); R(g, x + T - 1, y, 1, 24, C.frameLo); }
+    if (deco) deco(g, x, y);
+  }
+  /* ---------- props (x, y = bottom-left of the footprint, in native px) ---------- */
+  const P = {
+    shoji(g, x, y, glow) {      // window on a wall face: x,y = face tile origin
+      R(g, x + 2, y + 5, 12, 11, C.shojiFrame); R(g, x + 3, y + 6, 10, 9, glow ? C.shojiGlow : C.shoji);
+      for (let i = 1; i < 3; i++) R(g, x + 3 + i * 10 / 3 | 0, y + 6, 1, 9, C.shojiFrame);
+      for (let j = 1; j < 3; j++) R(g, x + 3, y + 6 + j * 3, 10, 1, C.shojiFrame);
+    },
+    picture(g, x, y, k) {
+      R(g, x + 3, y + 6, 10, 8, C.ink); R(g, x + 4, y + 7, 8, 6, k === 1 ? '#7fb4d8' : '#e8c56a');
+      if (k === 1) { R(g, x + 4, y + 11, 8, 2, '#5aa646'); R(g, x + 8, y + 8, 2, 2, '#fff2b0'); } else { R(g, x + 5, y + 9, 3, 3, '#d9463b'); R(g, x + 9, y + 8, 2, 4, '#46a758'); }
+    },
+    fuku(g, x, y) {              // upside-down 福 diamond (CNY)
+      const cx = x + 8, cy = y + 10;
+      for (let i = 0; i < 6; i++) { R(g, cx - i, cy - 5 + i, i * 2 + 1, 1, C.red); R(g, cx - i, cy + 5 - i, i * 2 + 1, 1, C.red); }
+      R(g, cx - 1, cy - 2, 3, 1, C.gold); R(g, cx - 2, cy, 5, 1, C.gold); R(g, cx, cy - 3, 1, 6, C.gold); R(g, cx - 1, cy + 2, 3, 1, C.gold);
+    },
+    packetBoard(g, x, y, w) {    // red packet wall across w tiles of face
+      R(g, x + 1, y + 4, w * T - 2, 17, C.ink); R(g, x + 2, y + 5, w * T - 4, 15, C.gold); R(g, x + 3, y + 6, w * T - 6, 13, '#7a1f1a');
+      const n = Math.floor((w * T - 8) / 6);
+      for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const px = x + 5 + i * 6, py = y + 7 + j * 6; R(g, px, py, 5, 5, C.red); R(g, px, py, 5, 2, C.redLo); R(g, px + 2, py + 2, 1, 1, C.gold); }
+    },
+    tvCabinet(g, x, y) {         // 2 tiles wide, base y = bottom of footprint
+      R(g, x + 1, y - 2, 30, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 1, y - 12, 30, 11, C.ink); R(g, x + 2, y - 11, 28, 9, '#8a5233'); R(g, x + 2, y - 11, 28, 1, '#a8693f');
+      R(g, x + 4, y - 8, 11, 5, '#6f3f27'); R(g, x + 17, y - 8, 11, 5, '#6f3f27'); R(g, x + 9, y - 6, 1, 1, C.gold); R(g, x + 22, y - 6, 1, 1, C.gold);
+      // CRT
+      R(g, x + 4, y - 25, 16, 14, C.ink); R(g, x + 5, y - 24, 14, 12, '#9a9690'); R(g, x + 6, y - 23, 10, 9, '#24323e'); R(g, x + 7, y - 22, 3, 1, '#5d7d94'); R(g, x + 17, y - 21, 1, 1, '#d9463b'); R(g, x + 17, y - 19, 1, 1, '#4a4a4a');
+      R(g, x + 6, y - 27, 1, 3, C.ink); R(g, x + 15, y - 28, 1, 4, C.ink);
+      // bowl of mandarins
+      R(g, x + 22, y - 14, 8, 2, '#c9c2b6'); R(g, x + 23, y - 17, 2, 3, '#f08c2e'); R(g, x + 25, y - 18, 2, 4, '#f39a3a'); R(g, x + 27, y - 17, 2, 3, '#f08c2e'); R(g, x + 25, y - 19, 1, 1, '#46a758');
+    },
+    chabudai(g, x, y) {          // low table, 2 tiles wide
+      R(g, x + 2, y - 2, 28, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 3, y - 4, 2, 3, C.ink); R(g, x + 27, y - 4, 2, 3, C.ink);
+      R(g, x + 1, y - 12, 30, 9, C.ink); R(g, x + 2, y - 11, 28, 6, '#9b5733'); R(g, x + 2, y - 11, 28, 1, '#c07a4a'); R(g, x + 2, y - 5, 28, 1, '#6f3d22');
+      R(g, x + 8, y - 13, 4, 3, '#e9e2d0'); R(g, x + 9, y - 14, 2, 1, '#e9e2d0'); R(g, x + 14, y - 12, 3, 2, '#3f7a4a'); R(g, x + 19, y - 12, 3, 2, '#3f7a4a'); // teapot + cups
+    },
+    zabuton(g, x, y, col) { R(g, x + 2, y - 9, 12, 8, C.ink); R(g, x + 3, y - 8, 10, 6, col); R(g, x + 3, y - 8, 10, 1, '#fff3'); R(g, x + 7, y - 6, 2, 2, C.gold); },
+    andon(g, x, y) {             // paper floor lamp (light source)
+      R(g, x + 4, y - 2, 8, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 3, y - 4, 10, 3, C.ink); R(g, x + 4, y - 3, 8, 1, '#7a4a2a');
+      R(g, x + 3, y - 20, 10, 17, C.ink); R(g, x + 4, y - 19, 8, 15, '#ffd98a'); R(g, x + 5, y - 18, 6, 13, '#fff1c4');
+      R(g, x + 4, y - 19, 8, 1, '#7a4a2a'); R(g, x + 8, y - 19, 1, 15, '#c9973a'); R(g, x + 4, y - 12, 8, 1, '#c9973a');
+      R(g, x + 5, y - 22, 6, 2, C.ink); R(g, x + 6, y - 21, 4, 1, '#7a4a2a');
+    },
+    plant(g, x, y) {
+      R(g, x + 3, y - 2, 10, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 4, y - 8, 8, 7, C.ink); R(g, x + 5, y - 7, 6, 5, '#b5643c'); R(g, x + 5, y - 7, 6, 1, '#cf7b4c');
+      const L = [[2, -18, 5, 5], [8, -20, 5, 6], [4, -24, 6, 6], [0, -13, 5, 4], [11, -14, 5, 4], [6, -15, 5, 6]];
+      L.forEach(([a, b, w, h], i) => { R(g, x + a, y + b, w, h, C.ink); R(g, x + a + 1, y + b + 1, w - 2, h - 2, i % 2 ? C.grass[0] : C.grass[1]); R(g, x + a + 1, y + b + 1, w - 3, 1, C.grass[2]); });
+    },
+    shoeRack(g, x, y) {
+      R(g, x + 1, y - 2, 14, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 1, y - 15, 14, 14, C.ink); R(g, x + 2, y - 14, 12, 12, '#8a5233'); R(g, x + 2, y - 14, 12, 1, '#a8693f');
+      R(g, x + 3, y - 11, 10, 3, '#6f3f27'); R(g, x + 3, y - 6, 10, 3, '#6f3f27'); R(g, x + 7, y - 10, 2, 1, C.gold); R(g, x + 7, y - 5, 2, 1, C.gold);
+    },
+    umbrella(g, x, y) { R(g, x + 5, y - 9, 6, 8, C.ink); R(g, x + 6, y - 8, 4, 6, '#6c6d75'); R(g, x + 6, y - 15, 1, 7, '#3e63dd'); R(g, x + 8, y - 16, 1, 8, '#e5484d'); R(g, x + 5, y - 16, 2, 1, '#3e63dd'); R(g, x + 8, y - 17, 2, 1, '#e5484d'); },
+    shoes(g, x, y, col) { R(g, x, y, 3, 2, C.ink); R(g, x + 4, y, 3, 2, C.ink); R(g, x, y, 2, 1, col); R(g, x + 4, y, 2, 1, col); },
+    lantern(g, x, y) {          // hanging red lantern, x,y = bottom centre
+      R(g, x, y - 26, 1, 8, '#3a2a1a');
+      R(g, x - 4, y - 18, 9, 2, C.goldLo); R(g, x - 5, y - 16, 11, 9, C.ink); R(g, x - 4, y - 15, 9, 7, C.red); R(g, x - 2, y - 15, 1, 7, C.redLo); R(g, x + 2, y - 15, 1, 7, '#e8665a');
+      R(g, x - 4, y - 7, 9, 2, C.goldLo); R(g, x, y - 5, 1, 4, C.gold); R(g, x - 1, y - 2, 3, 1, C.gold);
+    },
+    rug(g, x, y, w, h) {        // decorative, walkable
+      R(g, x, y, w, h, '#a9332c'); R(g, x + 1, y + 1, w - 2, h - 2, '#c43d33'); R(g, x + 3, y + 3, w - 6, h - 6, '#a9332c'); R(g, x + 4, y + 4, w - 8, h - 8, '#c43d33');
+      for (let i = x + 6; i < x + w - 6; i += 6) for (let j = y + 6; j < y + h - 6; j += 6) { R(g, i, j, 2, 2, C.gold); }
+      R(g, x, y, w, 1, '#e0b25a'); R(g, x, y + h - 1, w, 1, '#7a201b');
+    },
+    /* --- more rooms --- */
+    bookshelf(g, x, y, w) {      // w tiles wide, base y
+      const W = w * T; R(g, x + 1, y - 2, W - 2, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 1, y - 28, W - 2, 27, C.ink); R(g, x + 2, y - 27, W - 4, 25, '#7d4a2c'); R(g, x + 2, y - 27, W - 4, 1, '#9b6038');
+      const cols = ['#d9463b', '#3e63dd', '#46a758', '#f2c94c', '#8e4ec6', '#f08c2e', '#e9e2d0'];
+      for (let sh = 0; sh < 3; sh++) { const sy = y - 25 + sh * 8; R(g, x + 3, sy + 6, W - 6, 1, '#5a3420');
+        for (let bx = x + 4; bx < x + W - 5; bx += 3) { if (ART.hash(bx, sh) > 0.85) { bx += 2; continue; } const h = 4 + Math.floor(ART.hash(bx, sh + 9) * 3); R(g, bx, sy + 6 - h, 2, h, cols[Math.floor(ART.hash(bx + 3, sh) * 7)]); } }
+    },
+    counter(g, x, y, w) {        // kitchen counter with sink + stove
+      const W = w * T; R(g, x + 1, y - 2, W - 2, 2, 'rgba(0,0,0,.25)');
+      R(g, x, y - 16, W, 15, C.ink); R(g, x + 1, y - 15, W - 2, 4, '#d8d4cc'); R(g, x + 1, y - 11, W - 2, 9, '#a8683e'); R(g, x + 1, y - 15, W - 2, 1, '#f0ece4');
+      for (let i = 0; i < w; i++) { R(g, x + i * T + 3, y - 9, 10, 6, '#8a5233'); R(g, x + i * T + 7, y - 7, 2, 1, C.gold); }
+      R(g, x + 4, y - 15, 10, 3, '#9fb3c2'); R(g, x + 8, y - 19, 2, 4, '#9aa0a6');                 // sink + tap
+      R(g, x + W - 26, y - 15, 9, 3, '#3a3a40'); R(g, x + W - 24, y - 14, 5, 1, '#f08c2e');       // stove
+      R(g, x + W - 25, y - 21, 7, 6, C.ink); R(g, x + W - 24, y - 20, 5, 4, '#c9c2b6');            // pot
+      R(g, x + W - 13, y - 19, 7, 4, C.ink); R(g, x + W - 12, y - 18, 5, 3, '#e9e2d0'); R(g, x + W - 11, y - 20, 3, 1, '#9aa0a6'); // rice cooker
+    },
+    fridge(g, x, y) {
+      R(g, x + 1, y - 2, 14, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 1, y - 30, 14, 29, C.ink); R(g, x + 2, y - 29, 12, 27, '#e9eef0'); R(g, x + 2, y - 19, 12, 1, '#a9b3b8'); R(g, x + 12, y - 27, 1, 6, '#a9b3b8'); R(g, x + 12, y - 16, 1, 8, '#a9b3b8');
+      R(g, x + 4, y - 26, 3, 3, C.red); R(g, x + 8, y - 24, 2, 2, '#46a758'); R(g, x + 5, y - 14, 4, 4, C.red); R(g, x + 6, y - 13, 2, 2, C.gold);   // magnets + 福
+    },
+    diningTable(g, x, y) {       // 2x2 tiles, reunion dinner
+      R(g, x + 1, y - 2, 30, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 2, y - 5, 2, 4, C.ink); R(g, x + 28, y - 5, 2, 4, C.ink);
+      R(g, x, y - 30, 32, 26, C.ink); R(g, x + 1, y - 29, 30, 21, '#9b5733'); R(g, x + 1, y - 29, 30, 1, '#c07a4a'); R(g, x + 1, y - 8, 30, 3, '#6f3d22');
+      R(g, x + 11, y - 24, 10, 9, C.ink); R(g, x + 12, y - 23, 8, 7, '#c9c2b6'); R(g, x + 13, y - 22, 6, 4, '#c8452e'); R(g, x + 14, y - 22, 1, 1, '#f2c94c'); R(g, x + 17, y - 21, 1, 1, '#46a758'); // hotpot
+      R(g, x + 15, y - 27, 1, 3, 'rgba(255,255,255,.5)'); R(g, x + 17, y - 28, 1, 3, 'rgba(255,255,255,.4)');
+      R(g, x + 3, y - 26, 7, 4, '#e9e2d0'); R(g, x + 4, y - 25, 5, 2, '#d98a2b');         // fish
+      R(g, x + 23, y - 26, 6, 4, '#e9e2d0'); R(g, x + 24, y - 25, 2, 2, '#f08c2e'); R(g, x + 26, y - 25, 2, 2, '#f39a3a'); // oranges
+      for (const bx of [4, 25]) { R(g, x + bx, y - 15, 4, 3, '#f4f1ea'); R(g, x + bx + 1, y - 15, 2, 1, '#fff'); }
+      R(g, x + 9, y - 13, 3, 2, '#f4f1ea'); R(g, x + 20, y - 13, 3, 2, '#f4f1ea');
+    },
+    chair(g, x, y, side) {
+      R(g, x + 3, y - 2, 10, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 3, y - 10, 10, 9, C.ink); R(g, x + 4, y - 9, 8, 4, '#a8683e'); R(g, x + 4, y - 5, 1, 4, '#6f3d22'); R(g, x + 11, y - 5, 1, 4, '#6f3d22');
+      const bx = side < 0 ? x + 3 : x + 11; R(g, bx, y - 18, 2, 10, C.ink); R(g, bx, y - 17, 1, 8, '#a8683e');
+    },
+    lowDesk(g, x, y, w) {
+      const W = w * T; R(g, x + 1, y - 2, W - 2, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 1, y - 10, W - 2, 9, C.ink); R(g, x + 2, y - 9, W - 4, 5, '#8a5233'); R(g, x + 2, y - 9, W - 4, 1, '#a8693f'); R(g, x + 3, y - 4, 2, 3, C.ink); R(g, x + W - 5, y - 4, 2, 3, C.ink);
+      R(g, x + 6, y - 11, 8, 3, '#f4f1ea'); R(g, x + 8, y - 10, 1, 1, '#2b1d1a'); R(g, x + 10, y - 10, 2, 1, '#2b1d1a'); R(g, x + W - 9, y - 13, 2, 4, '#2b1d1a'); // paper + brush
+    },
+    scroll(g, x, y, ch) {        // wall face hanging scroll
+      R(g, x + 4, y + 4, 8, 1, '#5a3420'); R(g, x + 5, y + 5, 6, 13, '#f4ecd8'); R(g, x + 5, y + 5, 6, 1, '#c9a45a'); R(g, x + 4, y + 18, 8, 1, '#5a3420');
+      const ink = '#2b1d1a';   // pixel brush strokes (no tiny text: it blurs when scaled)
+      if (ch === '福') { R(g, x + 6, y + 8, 4, 1, ink); R(g, x + 7, y + 7, 1, 8, ink); R(g, x + 9, y + 10, 1, 4, ink); R(g, x + 6, y + 12, 4, 1, ink); R(g, x + 6, y + 15, 4, 1, ink); R(g, x + 6, y + 9, 1, 1, C.red); }
+      else { R(g, x + 6, y + 8, 4, 1, ink); R(g, x + 6, y + 10, 4, 1, ink); R(g, x + 7, y + 7, 2, 1, ink); R(g, x + 8, y + 8, 1, 5, ink); R(g, x + 6, y + 13, 1, 2, ink); R(g, x + 9, y + 13, 1, 2, ink); R(g, x + 7, y + 15, 2, 1, ink); }
+    },
+    couplet(g, x, y, left) {     // red vertical couplet on an exterior face
+      const cx = left ? x + 9 : x + 2;
+      R(g, cx, y + 3, 5, 19, C.ink); R(g, cx + 1, y + 4, 3, 17, C.red);
+      for (let k = 0; k < 4; k++) R(g, cx + 2, y + 6 + k * 4, 1, 2, C.gold);
+    },
+    firecracker(g, x, y) {       // hanging string of firecrackers, x,y top
+      R(g, x, y, 1, 4, '#3a2a1a');
+      for (let k = 0; k < 6; k++) { const yy = y + 4 + k * 3, side = k % 2 ? 1 : -2; R(g, x + side, yy, 2, 3, C.red); R(g, x + side, yy, 2, 1, C.gold); }
+      R(g, x - 1, y + 22, 3, 2, C.gold);
+    },
+    toilet(g, x, y) { R(g, x + 4, y - 2, 8, 2, 'rgba(0,0,0,.2)'); R(g, x + 4, y - 18, 8, 7, C.ink); R(g, x + 5, y - 17, 6, 5, '#f4f6f7'); R(g, x + 3, y - 12, 10, 11, C.ink); R(g, x + 4, y - 11, 8, 9, '#f4f6f7'); R(g, x + 5, y - 10, 6, 6, '#cfd8dc'); },
+    sinkStand(g, x, y) { R(g, x + 3, y - 14, 10, 13, C.ink); R(g, x + 4, y - 13, 8, 4, '#f4f6f7'); R(g, x + 5, y - 12, 6, 2, '#9fb3c2'); R(g, x + 6, y - 9, 4, 8, '#e0e4e6'); R(g, x + 5, y - 24, 6, 8, C.ink); R(g, x + 6, y - 23, 4, 6, '#a9c7d8'); },
+    bathtub(g, x, y) {
+      R(g, x + 1, y - 2, 30, 2, 'rgba(0,0,0,.2)'); R(g, x + 1, y - 16, 30, 15, C.ink); R(g, x + 2, y - 15, 28, 13, '#8a5a34'); R(g, x + 4, y - 13, 24, 8, '#7fc4d8'); R(g, x + 5, y - 12, 8, 1, '#c8ecf5');
+      R(g, x + 20, y - 18, 1, 3, 'rgba(255,255,255,.5)'); R(g, x + 23, y - 19, 1, 3, 'rgba(255,255,255,.4)');
+    },
+    futon(g, x, y, col) {        // folded futon stack, 2 tiles wide
+      R(g, x + 1, y - 2, 30, 2, 'rgba(0,0,0,.2)');
+      R(g, x + 1, y - 14, 30, 13, C.ink); R(g, x + 2, y - 13, 28, 5, col); R(g, x + 2, y - 8, 28, 5, '#f4f1ea'); R(g, x + 2, y - 13, 28, 1, '#fff6'); R(g, x + 2, y - 8, 28, 1, '#d9d2c4');
+      for (let i = 6; i < 28; i += 6) R(g, x + i, y - 12, 2, 2, '#fff4');
+    },
+    wardrobe(g, x, y) {          // 1 wide, 2 tall
+      R(g, x + 1, y - 2, 14, 2, 'rgba(0,0,0,.25)'); R(g, x + 1, y - 34, 14, 33, C.ink); R(g, x + 2, y - 33, 12, 31, '#8a5233'); R(g, x + 2, y - 33, 12, 1, '#a8693f');
+      R(g, x + 7, y - 31, 1, 27, '#5a3420'); R(g, x + 5, y - 20, 1, 3, C.gold); R(g, x + 9, y - 20, 1, 3, C.gold);
+    },
+    desk(g, x, y) { R(g, x + 1, y - 2, 14, 2, 'rgba(0,0,0,.25)'); R(g, x + 1, y - 14, 14, 13, C.ink); R(g, x + 2, y - 13, 12, 4, '#a8683e'); R(g, x + 2, y - 9, 3, 7, '#8a5233'); R(g, x + 11, y - 9, 3, 7, '#8a5233'); R(g, x + 6, y - 16, 4, 3, '#3e63dd'); R(g, x + 10, y - 15, 2, 2, C.red); },
+    plumVase(g, x, y) {          // plum blossom branch (CNY)
+      R(g, x + 5, y - 9, 6, 8, C.ink); R(g, x + 6, y - 8, 4, 6, '#2f6b8f'); R(g, x + 6, y - 8, 4, 1, '#5d97b8');
+      R(g, x + 7, y - 20, 1, 11, '#5a3420'); R(g, x + 8, y - 17, 3, 1, '#5a3420'); R(g, x + 4, y - 15, 3, 1, '#5a3420'); R(g, x + 10, y - 22, 1, 5, '#5a3420');
+      for (const [a, b] of [[6, -21], [9, -18], [4, -16], [11, -23], [8, -14], [3, -13]]) { R(g, x + a, y + b, 2, 2, '#f26b8a'); R(g, x + a, y + b, 1, 1, '#ffd0dc'); }
+    },
+    orangeTree(g, x, y) {        // potted mandarin tree (CNY)
+      R(g, x + 2, y - 2, 12, 2, 'rgba(0,0,0,.25)');
+      R(g, x + 3, y - 8, 10, 7, C.ink); R(g, x + 4, y - 7, 8, 5, C.red); R(g, x + 4, y - 7, 8, 1, C.gold); R(g, x + 7, y - 5, 2, 1, C.gold);
+      R(g, x + 7, y - 12, 2, 4, '#5a3420');
+      R(g, x, y - 26, 16, 15, C.ink); R(g, x + 1, y - 25, 14, 13, '#3f8a3a'); R(g, x + 2, y - 25, 10, 3, '#5aa646');
+      for (const [a, b] of [[3, -22], [9, -24], [11, -18], [5, -17], [8, -20], [2, -16]]) { R(g, x + a, y + b, 2, 2, '#f08c2e'); R(g, x + a, y + b, 1, 1, '#ffc27a'); }
+      R(g, x + 6, y - 14, 4, 3, C.red); R(g, x + 7, y - 13, 2, 1, C.gold);   // red tag
+    },
+    tree(g, x, y) {
+      R(g, x - 6, y - 3, 28, 4, 'rgba(0,0,0,.22)');
+      R(g, x + 6, y - 12, 4, 11, C.ink); R(g, x + 7, y - 12, 2, 11, '#7a4a2a');
+      R(g, x - 6, y - 36, 28, 26, C.ink);
+      R(g, x - 5, y - 35, 26, 24, '#3f8a3a'); R(g, x - 3, y - 35, 18, 6, '#5aa646'); R(g, x - 5, y - 18, 26, 6, '#2f6b2e'); R(g, x + 12, y - 30, 6, 6, '#5aa646');
+      R(g, x, y - 31, 3, 2, '#78c457'); R(g, x + 8, y - 26, 3, 2, '#78c457'); R(g, x + 15, y - 22, 3, 2, '#78c457');
+    },
+    slide(g, x, y) {             // 2x2 tiles
+      R(g, x + 1, y - 2, 30, 3, 'rgba(0,0,0,.22)');
+      R(g, x + 2, y - 30, 3, 29, C.ink); R(g, x + 3, y - 29, 1, 28, '#c0473f'); R(g, x + 9, y - 30, 3, 29, C.ink); R(g, x + 10, y - 29, 1, 28, '#c0473f');
+      for (let k = 0; k < 5; k++) R(g, x + 3, y - 26 + k * 5, 8, 1, '#c0473f');
+      R(g, x + 2, y - 32, 12, 4, C.ink); R(g, x + 3, y - 31, 10, 2, '#f2c94c');
+      R(g, x + 12, y - 30, 4, 4, C.ink); for (let k = 0; k < 8; k++) R(g, x + 13 + k * 2, y - 29 + k * 3, 5, 4, k % 2 ? '#3e63dd' : '#4a6fc4');
+    },
+    sandbox(g, x, y, w, h) { const W = w * T, Hh = h * T; R(g, x, y - Hh, W, Hh, '#7a4a2a'); R(g, x + 2, y - Hh + 2, W - 4, Hh - 4, '#ead18f'); R(g, x + 6, y - Hh + 7, 6, 3, '#d4b26c'); R(g, x + 20, y - 10, 5, 4, C.red); R(g, x + 21, y - 12, 3, 2, '#3e63dd'); R(g, x + 30, y - Hh + 8, 4, 4, '#46a758'); },
+    catPedestal(g, x, y, col) {  // scale for a cat, x = centre
+      R(g, x - 9, y - 1, 18, 2, 'rgba(0,0,0,.25)');
+      R(g, x - 8, y - 8, 16, 8, C.ink); R(g, x - 7, y - 7, 14, 6, '#8a5233'); R(g, x - 7, y - 7, 14, 1, '#a8693f');
+      R(g, x - 9, y - 10, 18, 3, C.ink); R(g, x - 8, y - 9, 16, 1, col); R(g, x - 1, y - 6, 2, 3, C.gold);
+    },
+    lanternString(g, x1, x2, y) { // sagging string with small lanterns
+      for (let x = x1; x <= x2; x++) { const t = (x - x1) / (x2 - x1), yy = Math.round(y + Math.sin(t * Math.PI) * 6); R(g, x, yy, 1, 1, '#3a2a1a'); }
+      for (let x = x1 + 12; x < x2 - 6; x += 24) { const t = (x - x1) / (x2 - x1), yy = Math.round(y + Math.sin(t * Math.PI) * 6); R(g, x - 3, yy + 1, 7, 7, C.ink); R(g, x - 2, yy + 2, 5, 5, C.red); R(g, x - 2, yy + 2, 5, 1, C.gold); R(g, x, yy + 8, 1, 2, C.gold); }
+    },
+    plaque(g, x, y, text) {       // small wooden name sign, x = centre
+      g.font = '6px system-ui,"PingFang SC",sans-serif'; const w = Math.ceil(g.measureText(text).width) + 8;
+      R(g, Math.round(x - w / 2), y, w, 9, C.ink); R(g, Math.round(x - w / 2) + 1, y + 1, w - 2, 7, '#6e3b2a'); g.textAlign = 'center'; g.fillStyle = '#ffe6b0'; g.fillText(text, x, y + 7);
+    },
+    stepEdge(g, x, y, w) { R(g, x, y - 1, w, 1, C.woodHi); R(g, x, y, w, 2, '#6f4226'); R(g, x, y + 2, w, 1, 'rgba(0,0,0,.3)'); },
+  };
+  /* ---------- characters ---------- */
+  function lighten(hex, a) { const n = parseInt(hex.slice(1), 16), m = v => Math.round(v + (255 - v) * a); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; }
+  function darken(hex, a) { const n = parseInt(hex.slice(1), 16), m = v => Math.round(v * (1 - a)); return `rgb(${m(n >> 16)},${m(n >> 8 & 255)},${m(n & 255)})`; }
+  function person(g, x, y, p, f, step) {     // x,y = feet centre
+    x = Math.round(x); y = Math.round(y); step = step || 0;
+    const S = (a, b, w, h, c) => R(g, x + a, y + b, w, h, c), ink = C.ink, skin = '#f6cfa6', skinLo = '#e2ad85', hair = p.hair || '#3b2622';
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - 5, y - 1, 10, 2); g.fillRect(x - 4, y, 8, 1);
+    if (p.deco === 'lion') { S(-9, -24, 18, 14, ink); S(-8, -23, 16, 12, '#d98a2b'); S(-7, -22, 14, 3, '#f0a83c'); }
+    // legs
+    S(-4, -4, 3, 4, ink); S(1, -4, 3, 4, ink); S(-3, -3 - (step === 1 ? 1 : 0), 1, 2, '#3a3a44'); S(2, -3 - (step === 2 ? 1 : 0), 1, 2, '#3a3a44');
+    // body
+    S(-5, -11, 10, 8, ink); S(-4, -10, 8, 6, p.col); S(-4, -10, 8, 1, lighten(p.col, .35)); S(-4, -5, 8, 1, darken(p.col, .3));
+    if (p.tang) { S(-1, -10, 1, 6, '#f2c94c'); S(1, -9, 1, 1, '#f2c94c'); S(1, -7, 1, 1, '#f2c94c'); }
+    S(-6, -10, 2, 5, ink); S(4, -10, 2, 5, ink); S(-5, -9, 1, 3, p.col); S(5, -9, 1, 3, p.col); S(-5, -6, 1, 1, skin); S(5, -6, 1, 1, skin);
+    // head
+    S(-6, -22, 12, 12, ink); S(-5, -21, 10, 10, skin); S(-5, -12, 10, 1, skinLo);
+    if (f !== 'u') {
+      S(-5, -21, 10, 3, hair); S(-5, -18, 2, 3, hair); S(3, -18, 2, 3, hair);
+      if (p.bald) { S(-5, -21, 10, 3, skin); S(-5, -19, 2, 3, '#e8e4dc'); S(3, -19, 2, 3, '#e8e4dc'); }
+      if (f === 'd') { S(-3, -16, 1, 2, ink); S(2, -16, 1, 2, ink); S(-4, -13, 2, 1, '#f3a0a0'); S(2, -13, 2, 1, '#f3a0a0'); }
+      if (f === 'l') { S(-4, -16, 1, 2, ink); }
+      if (f === 'r') { S(3, -16, 1, 2, ink); }
+      if (p.beard) { S(-3, -13, 6, 3, '#f4f1ea'); S(-2, -10, 4, 2, '#f4f1ea'); S(-3, -14, 6, 1, '#e0dcd2'); }
+    } else S(-5, -21, 10, 8, hair);
+    const hy = -22;
+    switch (p.deco) {
+      case 'hat': S(-8, hy, 16, 2, ink); S(-7, hy, 14, 1, '#333'); S(-5, hy - 6, 10, 6, ink); S(-4, hy - 5, 8, 5, '#2f2f36'); S(-4, hy - 2, 8, 1, C.red); break;
+      case 'cat': S(-6, hy - 3, 4, 4, ink); S(2, hy - 3, 4, 4, ink); S(-5, hy - 2, 2, 2, hair); S(3, hy - 2, 2, 2, hair); S(-4, hy - 1, 1, 1, '#f3a0a0'); S(4, hy - 1, 1, 1, '#f3a0a0'); break;
+      case 'bunny': S(-5, hy - 9, 4, 10, ink); S(1, hy - 9, 4, 10, ink); S(-4, hy - 8, 2, 8, '#fafafa'); S(2, hy - 8, 2, 8, '#fafafa'); S(-3, hy - 7, 1, 5, '#f3a0a0'); S(3, hy - 7, 1, 5, '#f3a0a0'); break;
+      case 'bow': S(1, hy - 2, 8, 5, ink); S(2, hy - 1, 2, 3, C.red); S(6, hy - 1, 2, 3, C.red); S(4, hy, 2, 1, '#9b1c1c'); break;
+      case 'crown': S(-5, hy - 5, 10, 5, ink); S(-4, hy - 3, 8, 3, C.gold); S(-4, hy - 4, 1, 1, C.gold); S(0, hy - 4, 1, 1, C.gold); S(3, hy - 4, 1, 1, C.gold); S(-1, hy - 2, 2, 1, C.red); break;
+      case 'orange': S(-5, hy - 6, 10, 7, ink); S(-4, hy - 5, 8, 5, '#f08c2e'); S(-3, hy - 4, 3, 1, '#ffc27a'); S(0, hy - 8, 3, 3, ink); S(1, hy - 7, 1, 1, '#46a758'); break;
+    }
+  }
+  return {T, C, hash, R, floor, wallTop, wallFace, wallFaceExt, P, person, lighten, darken};
+})();
+
+/* ---------- world art: cached background + sorted props + baked lights ---------- */
+const WR = (() => {
+  const {C, R, floor, wallTop, wallFace, wallFaceExt, P} = ART;
+  const isW = (c, r) => r < 0 || r >= ROWS || c < 0 || c >= COLS || '#=RM'.includes(MAP[r][c]);
+  const KIND = [
+    {x: 1, y: 1, w: 7, h: 5, k: 'tatami'}, {x: 9, y: 1, w: 6, h: 5, k: 'wood'}, {x: 16, y: 1, w: 7, h: 5, k: 'tile'},
+    {x: 1, y: 7, w: 5, h: 3, k: 'tile'}, {x: 7, y: 7, w: 10, h: 3, k: 'wood'}, {x: 18, y: 7, w: 5, h: 3, k: 'tile'},
+    {x: 1, y: 11, w: 7, h: 7, k: 'tatami'}, {x: 9, y: 11, w: 6, h: 7, k: 'wood'}, {x: 16, y: 11, w: 7, h: 7, k: 'tatami'}];
+  const kindAt = (c, r) => {
+    if (r >= 19) return 'yard';
+    if (r >= 17 && c >= 10 && c <= 13) return 'stone';
+    const o = KIND.find(o => c >= o.x && c < o.x + o.w && r >= o.y && r < o.y + o.h); return o ? o.k : 'wood';
+  };
+  // decorations painted on wall faces (key = "col,row" of the wall tile)
+  const FACE = {
+    '6,0': (g, x, y) => P.scroll(g, x, y, '春'), '3,0': (g, x, y) => P.shoji(g, x, y, true),
+    '9,0': (g, x, y) => P.fuku(g, x, y), '14,0': (g, x, y) => P.picture(g, x, y, 0),
+    '19,0': (g, x, y) => P.shoji(g, x, y, true),
+    '8,6': (g, x, y) => P.picture(g, x, y, 1), '15,6': (g, x, y) => P.fuku(g, x, y),
+    '3,10': (g, x, y) => P.fuku(g, x, y), '5,10': (g, x, y) => P.shoji(g, x, y, true),
+    '13,10': (g, x, y) => P.shoji(g, x, y, true), '14,10': (g, x, y) => P.shoji(g, x, y, true),
+    '19,10': (g, x, y) => P.shoji(g, x, y, true), '21,10': (g, x, y) => P.scroll(g, x, y, '福'),
+  };
+  const EXT = {'9,18': (g, x, y) => P.couplet(g, x, y, true), '14,18': (g, x, y) => P.couplet(g, x, y, false)};
+  // props: tiles they stand on (for drawing order) + draw function
+  const PROPS = [
+    {y: 2 * T, f: g => P.bookshelf(g, 2 * T, 2 * T, 3)},
+    {y: 4 * T, f: g => P.lowDesk(g, 3 * T, 4 * T, 2)},
+    {y: 4 * T, f: g => P.zabuton(g, 3 * T + 8, 5 * T - 2, '#d9463b')},
+    {y: 2 * T, f: g => P.counter(g, 17 * T, 2 * T, 4)},
+    {y: 2 * T, f: g => P.fridge(g, 21 * T, 2 * T)},
+    {y: 4 * T, f: g => P.diningTable(g, 11 * T, 4 * T)},
+    {y: 3 * T + 2, f: g => P.chair(g, 10 * T, 3 * T + 2, -1)}, {y: 4 * T + 2, f: g => P.chair(g, 10 * T, 4 * T + 2, -1)},
+    {y: 3 * T + 2, f: g => P.chair(g, 13 * T, 3 * T + 2, 1)}, {y: 4 * T + 2, f: g => P.chair(g, 13 * T, 4 * T + 2, 1)},
+    {y: 8 * T, f: g => P.toilet(g, 2 * T, 8 * T)}, {y: 8 * T, f: g => P.sinkStand(g, 3 * T, 8 * T)},
+    {y: 8 * T, f: g => P.bathtub(g, 20 * T, 8 * T)},
+    {y: 8 * T, f: g => P.plumVase(g, 15 * T, 8 * T)}, {y: 10 * T, f: g => P.plant(g, 15 * T, 10 * T)},
+    {y: 12 * T, f: g => P.futon(g, 5 * T, 12 * T, '#e5484d')}, {y: 16 * T, f: g => P.desk(g, 2 * T, 16 * T)},
+    {y: 12 * T, f: g => P.futon(g, 17 * T, 12 * T, '#3e63dd')}, {y: 13 * T, f: g => P.wardrobe(g, 22 * T, 13 * T)},
+    {y: 12 * T, f: g => P.tvCabinet(g, 13 * T, 12 * T)},
+    {y: 13 * T - 1, f: g => P.zabuton(g, 10 * T, 13 * T + 1, '#3e63dd')}, {y: 13 * T - 1, f: g => P.zabuton(g, 13 * T, 13 * T + 1, '#46a758')},
+    {y: 13 * T, f: g => P.chabudai(g, 11 * T, 13 * T)},
+    {y: 16 * T, f: g => P.plant(g, 9 * T, 16 * T)}, {y: 16 * T, f: g => P.andon(g, 14 * T, 16 * T)},
+    {y: 18 * T, f: g => P.umbrella(g, 9 * T, 18 * T)}, {y: 18 * T, f: g => P.shoeRack(g, 14 * T, 18 * T)},
+    {y: 17 * T + 9, f: g => { P.shoes(g, 10 * T + 4, 17 * T + 8, '#e5484d'); P.shoes(g, 12 * T + 2, 17 * T + 10, '#3e63dd'); P.shoes(g, 11 * T + 6, 18 * T + 3, '#f2c94c'); }},
+    {y: 20 * T, f: g => P.orangeTree(g, 9 * T, 20 * T)}, {y: 20 * T, f: g => P.orangeTree(g, 14 * T, 20 * T)},
+    {y: 21 * T, f: g => P.tree(g, 2 * T, 21 * T)}, {y: 21 * T, f: g => P.tree(g, 21 * T, 21 * T)},
+    {y: 28 * T, f: g => P.tree(g, 2 * T, 28 * T)}, {y: 28 * T, f: g => P.tree(g, 21 * T, 28 * T)},
+    {y: 25 * T, f: g => P.slide(g, 4 * T, 25 * T)}, {y: 25 * T, f: g => P.sandbox(g, 16 * T, 25 * T, 3, 2)},
+    // hanging things (drawn late so they sit above people below them)
+    {y: 9 * T + 14, f: g => { P.lantern(g, 9 * T + 8, 9 * T + 2); P.lantern(g, 15 * T + 8, 9 * T + 2); }},
+    {y: 18 * T + 15, f: g => { P.lantern(g, 192, 266); P.firecracker(g, 10 * T + 2, 18 * T - 6); P.firecracker(g, 14 * T - 3, 18 * T - 6); }},
+    {y: 20 * T, f: g => P.lanternString(g, 1 * T, 9 * T - 4, 19 * T + 6)}, {y: 20 * T, f: g => P.lanternString(g, 15 * T + 4, 23 * T, 19 * T + 6)},
+    {y: 11 * T + 15, f: g => P.lantern(g, 128 - 64, 11 * T + 6)}, {y: 11 * T + 15, f: g => P.lantern(g, 320, 11 * T + 6)},
+  ];
+  const LIGHTS = [  // x, y, radius, rgb, strength
+    [192, 40, 54, '255,190,120', .40], [300, 34, 44, '255,210,150', .30], [56, 40, 40, '255,190,120', .26],
+    [152, 140, 40, '255,130,90', .30], [248, 140, 40, '255,130,90', .30],
+    [232, 236, 46, '255,190,110', .42], [192, 258, 42, '255,120,80', .32], [160, 172, 30, '255,120,90', .20], [224, 178, 34, '255,200,130', .24],
+    [64, 186, 44, '255,140,90', .30], [320, 186, 44, '255,140,90', .30], [64, 230, 50, '255,200,140', .14], [320, 236, 50, '255,220,150', .18],
+    [48, 316, 30, '255,110,80', .26], [96, 318, 30, '255,110,80', .26], [288, 318, 30, '255,110,80', .26], [336, 316, 30, '255,110,80', .26],
+    [160, 312, 34, '255,140,90', .22], [224, 312, 34, '255,140,90', .22],
+  ];
+  let bg = null, lm = null, vig = null;
+  function build() {
+    bg = document.createElement('canvas'); bg.width = WW; bg.height = WH;
+    const g = bg.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#1a1214'; g.fillRect(0, 0, WW, WH);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!isW(c, r)) floor(g, kindAt(c, r), c, r);
+    // floor decorations
+    P.rug(g, 10 * T + 4, 11 * T + 10, 56, 30);
+    for (let c = 7; c <= 16; c++) { R(g, c * T, 8 * T + 3, T, 10, '#8f3a2e'); R(g, c * T, 8 * T + 4, T, 8, '#a8463a'); if (c % 2) R(g, c * T + 7, 8 * T + 7, 2, 2, '#e0b25a'); }   // hall runner
+    P.stepEdge(g, 10 * T, 17 * T, 4 * T);
+    for (let r = 19; r <= 22; r++) for (let c = 10; c <= 13; c++) if ((c + r) % 2 === 0) { R(g, c * T + 2, r * T + 3, 12, 10, '#9d988e'); R(g, c * T + 3, r * T + 4, 10, 8, '#b4afa5'); R(g, c * T + 3, r * T + 4, 10, 1, '#c8c3b9'); }
+    // walls
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isW(c, r) && !(r + 1 < ROWS && !isW(c, r + 1))) {
+      if (MAP[r][c] === '=') { const x = c * T, y = r * T; R(g, x, y, T, T, C.yard[0]); R(g, x, y + 4, T, 2, '#7a5a3a'); R(g, x, y + 10, T, 2, '#7a5a3a'); R(g, x + 3, y, 2, 14, '#6a4a2e'); R(g, x + 11, y, 2, 14, '#6a4a2e'); R(g, x + 3, y, 2, 1, '#8a6a46'); R(g, x + 11, y, 2, 1, '#8a6a46'); }
+      else wallTop(g, c, r, isW);
+    }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isW(c, r) && r + 1 < ROWS && !isW(c, r + 1)) {
+      if (MAP[r][c] === '=') continue;
+      if (kindAt(c, r + 1) === 'yard') { wallFaceExt(g, c, r, isW); const d = EXT[c + ',' + r]; if (d) d(g, c * T, r * T); }
+      else wallFace(g, c, r, isW, FACE[c + ',' + r]);
+    }
+    R(g, 10 * T, 18 * T + 1, 4 * T, 1, '#5b3a24'); R(g, 10 * T, 18 * T + 14, 4 * T, 1, '#5b3a24');   // sliding door tracks
+    // room plaques (game hints)
+    // light map (native size; drawn smoothed, so pools stay soft)
+    lm = document.createElement('canvas'); lm.width = WW; lm.height = WH;
+    const l = lm.getContext('2d');
+    for (const [x, y, r, col, a] of LIGHTS) {
+      const gr = l.createRadialGradient(x, y, 0, x, y, r);
+      for (let i = 0; i <= 8; i++) { const d = i / 8; gr.addColorStop(d, `rgba(${col},${(Math.pow(1 - d * d, 2) * a).toFixed(3)})`); }
+      l.fillStyle = gr; l.globalCompositeOperation = 'lighter'; l.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    vig = document.createElement('canvas'); vig.width = W * 2; vig.height = H * 2;
+    const v = vig.getContext('2d'), vg = v.createRadialGradient(W, H, H * 0.55, W, H, H * 1.35);
+    vg.addColorStop(0, '#fff'); vg.addColorStop(1, '#8c84a0'); v.fillStyle = vg; v.fillRect(0, 0, W * 2, H * 2);
+  }
+  function background(g, cx, cy) { if (!bg) build(); g.drawImage(bg, cx, cy, W, H, cx, cy, W, H); }
+  function props(cy) { return PROPS.filter(p => p.y > cy - 8 && p.y < cy + H + 48); }
+  function light(g, cx, cy) {
+    g.save(); g.setTransform(K, 0, 0, K, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#d6d1ea'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'screen'; g.imageSmoothingEnabled = true; g.globalAlpha = 0.93 + 0.07 * Math.sin(tNow / 260);
+    g.drawImage(lm, cx, cy, W, H, 0, 0, W, H);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.drawImage(vig, 0, 0, W, H);
+    g.restore();
+  }
+  // room signs: drawn every frame at full resolution so the text stays sharp
+  const SIGNS = [[192, 5 * T + 3, '饭厅 · 第一关'], [64, 17 * T + 3, '小孩房 · 第二关'], [304, 17 * T + 3, '主卧 · 第三关'], [192, 23 * T + 2, '前院']];
+  function signs(g, cy) {
+    for (const [x, y, t] of SIGNS) {
+      if (y < cy - 12 || y > cy + H + 12) continue;
+      g.font = '7px system-ui,"PingFang SC","Noto Sans SC",sans-serif'; const w = Math.ceil(g.measureText(t).width) + 10;
+      g.fillStyle = '#2b1d1a'; g.fillRect(x - w / 2, y, w, 11); g.fillStyle = '#6e3b2a'; g.fillRect(x - w / 2 + 1, y + 1, w - 2, 9);
+      g.fillStyle = '#c9a45a'; g.fillRect(x - w / 2 + 1, y + 1, w - 2, 1);
+      g.textAlign = 'center'; g.fillStyle = '#ffe6b0'; g.fillText(t, x, y + 8.5);
+    }
+  }
+  return {build, background, props, light, kindAt, signs};
+})();
+
+/* ---------- world ---------- */
+const tile = (c, r) => (r < 0 || r >= ROWS || c < 0 || c >= COLS) ? '#' : MAP[r][c];
+function blocked(x, y) {
+  for (const [dx, dy] of [[-4, -4], [4, -4], [-4, 0], [4, 0]]) {
+    const c = Math.floor((x + dx) / T), r = Math.floor((y + dy) / T);
+    if (tile(c, r) !== '.') return true;
+    if (r === 18 && G.phase === 'lobby') return true;
+    if (r === 10 && c === 7 && gateDown()) return true;
+  }
+  if (CATS.some(k => Math.hypot(x - k.x, y - k.y) < 9)) return true;
+  if (Math.hypot(x - SQ.x, y - SQ.y) < 9) return true;
+  return Math.hypot(x - NPC.x, y - NPC.y) < 9;
+}
+/* ---------- canvas ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let K = 4;
+function resize() {
+  const w = cv.clientWidth || 256;
+  K = Math.max(3, Math.min(5, Math.round(w * (devicePixelRatio || 1) / W)));
+  cv.width = W * K; cv.height = H * K;
+  sizePuzzle();
+}
+addEventListener('resize', resize);
+
+function nearTarget() {
+  if (me.scene !== 'world' || dlg) return null;
+  if (G.phase !== 'lobby' && Math.hypot(me.x - NPC.x, me.y - NPC.y) < 22) return 'npc';
+  if (Math.abs(me.x - MURAL.x) < 20 && me.y < 40) return 'mural';
+  if (me.talked && Math.abs(me.x - PWALL.x) < 18 && me.y > 176 && me.y < 200) return 'pwall';
+  if (CATS.some(k => Math.hypot(me.x - k.x, me.y - k.y) < 24)) return 'cats';
+  if (Math.hypot(me.x - SQ.x, me.y - SQ.y) < 24) return 'square';
+  return null;
+}
+
+function draw() {
+  const g = ctx; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false;
+  const cx = Math.round(Math.max(0, Math.min(WW - W, cam.x - W / 2))), cy = Math.round(Math.max(0, Math.min(WH - H, cam.y - H / 2)));
+  const shk = performance.now() - gateT < 380 ? Math.round(Math.random() * 4 - 2) : 0;
+  g.save(); g.translate(-cx + shk, -cy - Math.abs(shk));
+  WR.background(g, cx, cy);
+  drawMural(g); drawPacketWall(g); WR.signs(g, cy);
+  const all = WR.props(cy).map(p => ({y: p.y, k: 'prop', f: p.f}));
+  for (const p of actors()) all.push({p, y: p.y, k: 'p'});
+  if (G.phase !== 'lobby') all.push({y: NPC.y, k: 'n'});
+  for (const k of CATS) all.push({y: k.y, k: 'c', c: k});
+  all.push({y: SQ.y, k: 's'});
+  all.sort((a, b) => a.y - b.y);
+  for (const a of all) {
+    if (a.k === 'prop') { a.f(g); continue; }
+    if (a.k === 'n') { drawNPC(g); continue; }
+    if (a.k === 's') { drawSquareProp(g); continue; }
+    if (a.k === 'c') { const k = a.c; ART.P.catPedestal(g, k.x, k.y, SC[k.s]); drawCat(g, k.x, k.y - 9, k.s, G.phase === 'p1done' ? 1 : 0); continue; }
+    const p = a.p; drawChar(g, p.x, p.y, p, tNow / 1000, p.moving, p.f);
+  }
+  drawGate(g);
+  g.restore();
+  WR.light(g, cx, cy);
+  g.save(); g.translate(-cx + shk, -cy - Math.abs(shk));
+  for (const p of actors()) nameTag(g, p);
+  if (G.phase !== 'lobby') npcTag(g);
+  const nt = nearTarget();
+  if (nt) { const t = nt === 'npc' ? NPC : {x: me.x, y: me.y}; bubble(g, t.x, t.y - 46); }
+  g.restore();
+  drawZoom(g, cx, cy);
+  if (G.phase === 'walkin') { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14); label(g, '♪ 大家一起进屋～', W / 2, H - 4, '#ffe6b0', 7); }
+}
+function label(g, s, x, y, col, px) { g.font = `${px}px system-ui,"PingFang SC","Noto Sans SC",sans-serif`; g.textAlign = 'center'; g.fillStyle = col; g.fillText(s, x, y); }
+function nameTag(g, p) {
+  g.font = '6px system-ui,"PingFang SC",sans-serif'; const s = (p.mom ? '✿' : '') + p.name, w = Math.ceil(g.measureText(s).width) + 6, x = Math.round(p.x - w / 2), y = Math.round(p.y) - (p.deco === 'bunny' ? 42 : p.deco === 'hat' || p.deco === 'orange' ? 39 : 34);
+  g.fillStyle = 'rgba(20,20,24,.75)'; g.fillRect(x, y, w, 8);
+  if (p.mom) { g.fillStyle = '#ff9fd0'; g.fillRect(x, y + 7, w, 1); }
+  if (p.id === me.id) { g.fillStyle = '#ffd98a'; g.fillRect(x, y + 7, w, 1); }
+  g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(s, p.x, y + 6);
+}
+function bubble(g, x, y) { x = Math.round(x); y = Math.round(y); g.fillStyle = '#d9463b'; g.fillRect(x - 5, y - 6, 10, 9); g.fillRect(x - 1, y + 3, 2, 2); label(g, 'A', x, y + 1, '#fff', 7); }
+function drawNPC(g) { drawChar(g, NPC.x, NPC.y, {col: '#a8322a', tang: true, beard: true, bald: true}, 0, false, 'd'); }
+function npcTag(g) { g.font = '6px system-ui,sans-serif'; const w = 32, x = NPC.x, y = NPC.y - 34; g.fillStyle = 'rgba(60,20,16,.85)'; g.fillRect(x - w / 2, y, w, 8); g.textAlign = 'center'; g.fillStyle = '#ffd98a'; g.fillText('福伯·负责人', x, y + 6); }
+function drawMural(g) {          // the Slitherlink painting on the dining room's back wall
+  const x = 11 * T + 1, y = 4, w = 30, h = 15, glow = (me.talked && G.phase === 'house') ? 0.5 + 0.5 * Math.sin(tNow / 300) : 0;
+  const R = ART.R;
+  if (glow) { g.globalAlpha = glow * 0.6; R(g, x - 3, y - 3, w + 6, h + 6, '#ffe08a'); g.globalAlpha = 1; }
+  R(g, x - 1, y - 1, w + 2, h + 2, '#2b1d1a'); R(g, x, y, w, h, '#c9a45a'); R(g, x + 1, y + 1, w - 2, h - 2, `rgb(${246 - glow * 10},${239 - glow * 20},${220 - glow * 60})`);
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) R(g, x + 3 + i * 4, y + 2 + j * 3, 1, 1, '#2b1d1a');
+  R(g, x + 3, y + 2, 13, 1, '#3e63dd'); R(g, x + 15, y + 2, 1, 7, '#3e63dd'); R(g, x + 15, y + 8, 9, 1, '#3e63dd'); R(g, x + 3, y + 2, 1, 10, '#3e63dd'); R(g, x + 3, y + 11, 21, 1, '#3e63dd'); R(g, x + 23, y + 8, 1, 4, '#3e63dd');
+}
+function drawPacketWall(g) {     // red packet board on the living room back wall
+  const x = 9 * T, y = 10 * T;
+  if (me.talked) ART.P.packetBoard(g, x, y, 2);
+  else { ART.R(g, x + 1, y + 4, 30, 17, '#2b1d1a'); ART.R(g, x + 2, y + 5, 28, 15, '#c9a45a'); ART.R(g, x + 3, y + 6, 26, 13, '#7a1f1a'); }
+}
+
+/* ---------- players ---------- */
+function actors() {
+  const list = [me];
+  for (const p of remote.values()) list.push(p);
+  for (const b of bots) list.push(b);
+  return list.filter(p => p.scene && p.scene !== 'create' && p.name);
+}
+/* liveness: a phone that is locked / in another app stops updating its presence (its 1 s tick freezes).
+   Such a player is "away": never picked as host, and after a while the computer may stand in for them. */
+const STALE = 6000;
+let graceUntil = 0, netOK = true, netBad = 0, presErr = '';
+function isLive(p) { return !!p && (p === me || p.bot || (!p.away && Date.now() - (p.seen || 0) < STALE)); }
+function liveById(id) { const p = pById(id); return isLive(p) ? p : null; }
+function awayFor(id) { const p = pById(id); if (!p) return 1e9; if (isLive(p)) return 0; return Date.now() - (p.seen || 0); }
+function hostId() {
+  const real = [me, ...remote.values()].filter(p => p.scene && p.scene !== 'create' && p.name && p.joined && isLive(p));
+  real.sort((a, b) => a.joined - b.joined || (a.id < b.id ? -1 : 1));
+  return real.length ? real[0].id : me.id;
+}
+const amHost = () => me.scene !== 'create' && hostId() === me.id && performance.now() > graceUntil && (!room || netOK || performance.now() - netBad < 5000);
+
+/* ---------- multiplayer ---------- */
+function presence() {
+  if (!room) return;
+  const now = performance.now();
+  if (!presDirty && now - lastPres < 500) return;
+  if (now - lastPres < 90) return;
+  lastPres = now; presDirty = false;
+  sendPres(false);
+}
+const enc = new TextEncoder();
+function sendPres(away) {
+  const hb = {id: me.id, name: me.name, col: me.col, deco: me.deco, mom: me.mom, x: Math.round(me.x), y: Math.round(me.y), f: me.f, mv: me.moving ? 1 : 0, scene: me.scene, joined: me.joined, ready: me.ready, ack: me.ack, res1: me.res1, demo: me.demo, h2: me.h2, h13: G.phase === 'wall' || G.phase === 'p3done' ? null : HG, c3: me.c3, c3s: G.phase === 'wall' ? null : CS, p4: me.p4, pk2: me.pk2, w4: WS, g: G, t: Math.floor(Date.now() / 1000), away: away ? 1 : 0};
+  // the room refuses a presence over 4 KiB; shed the shared-state backups first (the host's copy is what counts)
+  for (const k of ['h13', 'c3s', 'w4']) { if (enc.encode(JSON.stringify({hb})).length <= 3900) break; if (!amHost() || k === 'h13' && CS) hb[k] = null; }
+  room.presence({hb}).then(() => { presErr = ''; }, e => { presErr = (e && e.code) || 'error'; console.warn('presence refused', e); });
+}
+document.addEventListener('visibilitychange', () => {
+  if (!room) return;
+  if (document.hidden) { if (me.scene !== 'create') sendPres(true); }
+  else { graceUntil = performance.now() + 2500; presDirty = true; lastPres = 0; }   // catch up on what others did before acting as host
+});
+function readPeers() {
+  if (!room) return;
+  const seen = new Set();
+  for (const p of room.peers()) {
+    if (p.sameTab || p.kind !== 'viewer') continue;
+    const d = p.presence && p.presence.hb; if (!d || typeof d !== 'object' || !d.id) continue;
+    if (d.id === me.id) {   // a duplicated tab copies sessionStorage, so two pages share one player id: the later one renews
+      if ((+d.joined || 0) <= (me.joined || 0) || !me.joined) { me.id = uid(); ss('hb_id', me.id); me.joined = me.joined ? Date.now() : 0; if (me.joined) ss('hb_joined', me.joined); me.talked = false; me.ready = ''; me.ack = ''; me.res1 = null; for (const k of ['hb_talked','hb_ready','hb_ack','hb_res1','hb_pz']) ssDel(k); presDirty = true; }
+      continue;
+    }
+    seen.add(d.id);
+    let r = remote.get(d.id);
+    if (!r) { r = {x: +d.x || 0, y: +d.y || 0}; remote.set(d.id, r); }
+    r.id = String(d.id); r.name = String(d.name || '').slice(0, 6); r.col = COLORS.includes(d.col) ? d.col : COLORS[0];
+    r.deco = DECOS.some(o => o[0] === d.deco) ? d.deco : 'none'; r.mom = !!d.mom; r.tx = +d.x || 0; r.ty = +d.y || 0;
+    r.f = ['u','d','l','r'].includes(d.f) ? d.f : 'd'; r.moving = !!d.mv; r.scene = String(d.scene || ''); r.joined = +d.joined || 0;
+    r.ready = String(d.ready || ''); r.ack = String(d.ack || ''); r.res1 = d.res1 && typeof d.res1.ms === 'number' ? {ms: d.res1.ms} : null;
+    r.demo = String(d.demo || ''); r.seen = +p.updatedAt || Date.now(); r.away = !!d.away;
+    r.c3 = d.c3 && typeof d.c3 === 'object' ? {i: +d.c3.i, ms: +d.c3.ms} : null;
+    r.p4 = d.p4 && typeof d.p4 === 'object' ? {k: +d.p4.k, s: +d.p4.s} : null;
+    r.pk2 = d.pk2 && typeof d.pk2 === 'object' ? {g: +d.pk2.g, r: +d.pk2.r, t: +d.pk2.t} : null;
+    const w4 = d.w4;
+    if (w4 && typeof w4 === 'object' && typeof w4.wv === 'number' && Array.isArray(w4.pl) && Array.isArray(w4.amt) && Array.isArray(w4.own) && Array.isArray(w4.q) && (!WS || w4.wv > WS.wv)) {
+      WS = JSON.parse(JSON.stringify(w4));
+      WS.pl.forEach(q => { q.name = String(q.name || '').slice(0, 6); q.col = COLORS.includes(q.col) ? q.col : '#9d9a92'; q.deco = DECOS.some(o => o[0] === q.deco) ? q.deco : 'none'; q.id = String(q.id); });
+      WS.amt = WS.amt.map(Number);
+    }
+    const cx3 = d.c3s;
+    if (cx3 && typeof cx3 === 'object' && typeof cx3.cv === 'number' && Array.isArray(cx3.pl) && Array.isArray(cx3.win) && (!CS || cx3.cv > CS.cv)) {
+      CS = JSON.parse(JSON.stringify(cx3));
+      CS.pl.forEach(q => { q.name = String(q.name || '').slice(0, 6); q.col = COLORS.includes(q.col) ? q.col : '#9d9a92'; q.deco = DECOS.some(o => o[0] === q.deco) ? q.deco : 'none'; q.id = String(q.id); });
+    }
+    const h2 = d.h2 && typeof d.h2 === 'object' ? d.h2 : null;
+    r.h2 = h2 ? {r: +h2.r, pick: Array.isArray(h2.pick) ? h2.pick.slice(0, 2).map(Number) : null,
+      act: h2.act && typeof h2.act === 'object' ? {st: +h2.act.st, t: h2.act.t === 'pass' ? 'pass' : 'place', s: +h2.act.s} : null} : null;
+    const hx = d.h13;
+    if (hx && typeof hx === 'object' && typeof hx.hv === 'number' && Array.isArray(hx.pl) && Array.isArray(hx.st) && hx.st.length === 3 && hx.pl.length >= 3 && hx.pl.length <= 8 && (!HG || hx.hv > HG.hv)) {
+      HG = JSON.parse(JSON.stringify(hx));
+      HG.pl.forEach(q => { q.name = String(q.name || '').slice(0, 6); q.col = COLORS.includes(q.col) ? q.col : '#9d9a92'; q.deco = DECOS.some(o => o[0] === q.deco) ? q.deco : 'none'; q.id = String(q.id); });
+    }
+    if (d.g && typeof d.g.v === 'number' && d.g.v > G.v && typeof d.g.phase === 'string') setG({v: d.g.v, phase: d.g.phase, order: Array.isArray(d.g.order) ? d.g.order.map(String).slice(0, 8) : []});
+  }
+  for (const k of [...remote.keys()]) if (!seen.has(k)) remote.delete(k);
+}
+function setG(ng) {
+  const prev = G.phase; G = ng; presDirty = true;
+  if (prev !== G.phase) onPhase(prev, G.phase);
+}
+function hostSet(phase, extra) { setG(Object.assign({v: G.v + 1, phase, order: G.order}, extra || {})); hostSince = performance.now(); }
+
+function onPhase(prev, ph) {
+  if (ph === 'lobby') { resetLocal(me.scene !== 'create'); return; }
+  if (me.scene === 'create') return;
+  if (ph === 'walkin') startCut();
+  if (ph === 'house' && cut) endCut();
+  if (ph === 'p1rules' && me.scene === 'world') suckIn();
+  if (ph === 'p1go') { if (me.scene !== 'puzzle') openPuzzle(false); else startCountdown(); }
+  if (ph === 'p1done' && me.scene === 'puzzle') showRank();
+  if (ph === 'p2rules' && me.scene === 'world') gateSlam();
+  if (ph === 'p2go' && me.scene !== 'h13') openH13();
+  if (ph === 'p2done' && me.scene === 'h13') showRank2();
+  if (ph === 'p3rules' && me.scene === 'world') squareZoom();
+  if (ph === 'p3go' && me.scene !== 'r3') openR3();
+  if (ph === 'p3done' && me.scene === 'r3') showRank3();
+  if (ph === 'wall' && me.scene === 'world') fade(openWall, '#2a1412', 300, 420);
+}
+
+function hostTick() {
+  if (!amHost()) return;
+  const ps = actors(), n = ps.length, since = performance.now() - hostSince;
+  if (G.phase === 'walkin' && since > 6200) hostSet('house');
+  if (G.phase === 'house' && n && ps.every(p => p.ready === 'p1')) hostSet('p1rules');
+  if (G.phase === 'p1rules' && n && ps.every(p => p.ack === 'p1' && p.demo !== 'p1')) hostSet('p1go');
+  if (G.phase === 'p1go' && n && ps.every(p => p.res1)) hostSet('p1done');
+  if (G.phase === 'p1done' && n && ps.every(p => p.ready === 'p2')) hostSet('p2rules');
+  if (G.phase === 'p2rules' && n && ps.every(p => p.ack === 'p2' && p.demo !== 'p2')) {
+    const roster = ps.slice(0, 8).map(p => ({id: p.id, name: p.name, col: p.col, deco: p.deco, mom: p.mom, ai: !!p.bot}));
+    for (let i = 0; roster.length < 3; i++) roster.push({id: 'ai' + i, name: CAT_NAMES[i], col: CAT_COLS[i], deco: 'cat', mom: false, ai: true});
+    HG = H13.newGame(roster, 8, Math.floor(Math.random() * roster.length), 1); HG.hv = Date.now();
+    HD = H13.newDriver(); HD.t = performance.now(); missAt = {};
+    hostSet('p2go');
+  }
+  if (G.phase === 'p2done' && n && ps.every(p => p.ready === 'p3')) hostSet('p3rules');
+  if (G.phase === 'p3rules' && n && ps.every(p => p.ack === 'p3' && p.demo !== 'p3')) {
+    const roster = ps.slice(0, 8).map(p => ({id: p.id, name: p.name, col: p.col, deco: p.deco, mom: p.mom, ai: !!p.bot}));
+    const st = Date.now() + 3500;
+    CS = {cv: Date.now(), i: 0, ph: 'q', st, dl: st + 180000, su: 0, win: [], pl: roster}; cbots = {}; cEndAt = 0;
+    hostSet('p3go');
+  }
+  if (G.phase === 'p3go' && CS) {
+    c3Tick();
+    if (CS.ph === 'end') { const now = performance.now(); if (!cEndAt) cEndAt = now; if (now - cEndAt > 2500) hostSet('p3done'); }
+  }
+  if (G.phase === 'p3done' && n && ps.every(p => p.ready === 'p4')) { WS = buildWall(ps.slice(0, 8)); hostSet('wall'); }
+  if (G.phase === 'wall' && WS) wallTick();
+  if (G.phase === 'p2go' && HG) {
+    const now = performance.now();
+    HG.pl.forEach((q, i) => {
+      if (q.ai && !q.sub) return;                                     // real bots / cat coaches
+      const back = !!liveById(q.id) || q.id === me.id;
+      if (q.sub) { if (back) { q.ai = false; delete q.sub; HG.hv++; presDirty = true; } return; }
+      if (back) { delete missAt[q.id]; return; }
+      missAt[q.id] = missAt[q.id] || now; if (now - missAt[q.id] > 20000) { q.ai = true; q.sub = 1; HG.hv++; presDirty = true; } });
+    HG.pl.forEach((q, i) => { if (!q.mom || q.ai) return; const p = pById(q.id), rq = p && p.pk2;
+      if (rq && rq.g === HG.g && rq.r === HG.r && !(HG.pe && HG.pe.g === rq.g && HG.pe.r === rq.r && HG.pe.by === i) && H13.doPeek(HG, HD, i, rq.t)) presDirty = true; });
+    if (H13.drive(HG, HD, netIO, now)) presDirty = true;
+    if (HG.ph === 'end') { if (!hEndAt) hEndAt = now; if (now - hEndAt > 2500) hostSet('p2done'); } else hEndAt = 0;
+  }
+}
+
+/* ---------- walk-in cutscene ---------- */
+function startCut() {
+  const ids = G.order.length ? G.order : actors().map(p => p.id);
+  closeDlg();
+  fade(() => { cut = {t0: performance.now(), ids}; const p = cutPos(me.id); if (p) { me.x = p.x; me.y = p.y; } snapCam(); }, null, 260, 450);
+}
+function cutPos(id) {
+  const i = cut.ids.indexOf(id); if (i < 0) return null;
+  const lane = i % 4, rowOff = Math.floor(i / 4) * 18, x = 168 + lane * 16;
+  const t = Math.max(0, Math.min(1, (performance.now() - cut.t0 - 700) / 4800));
+  return {x, y: 364 + rowOff - (364 - 268) * t, moving: t > 0 && t < 1};
+}
+function endCut() {
+  if (!cut) return;
+  const p = cutPos(me.id); if (p) { me.x = p.x; me.y = p.y; }
+  for (const b of bots) { const q = cutPos(b.id); if (q) { b.x = q.x; b.y = q.y; } }
+  cut = null; me.f = 'u'; presDirty = true;
+}
+
+/* ---------- screen fade (all scene changes go through this) ---------- */
+function fade(fn, col, out, inn) {
+  const fx = $('#fx2'); fx.style.background = col || '#0b0b0e'; fx.getAnimations().forEach(a => a.cancel());
+  const a = fx.animate([{opacity: 0}, {opacity: 1}], {duration: out == null ? 260 : out, fill: 'forwards', easing: 'ease-in'});
+  a.onfinish = () => { try { fn(); } finally { fx.animate([{opacity: 1}, {opacity: 0}], {duration: inn || 380, fill: 'forwards', easing: 'ease-out'}); } };
+}
+const snapCam = () => { cam.x = me.x; cam.y = me.y - 20; };
+
+/* ---------- dialogue box (typewriter) ---------- */
+function say(name, lines, onEnd) { dlg = {name, lines, i: 0, shown: 0, wait: 0, onEnd}; $('#dlg').classList.remove('hidden'); $('#dlg .nm').textContent = name; $('#dlg .nm').style.display = name ? '' : 'none'; renderDlg(); }
+function renderDlg() { if (!dlg) return; const s = dlg.lines[dlg.i]; $('#dlg .tx').textContent = s.slice(0, Math.floor(dlg.shown)); $('#dlg .ar').style.visibility = dlg.shown >= s.length ? 'visible' : 'hidden'; }
+function dlgStep(dt) {
+  if (!dlg) return; const s = dlg.lines[dlg.i];
+  if (dlg.shown < s.length) { if (dlg.wait > 0) dlg.wait -= dt; else { dlg.shown += dt * 0.04 * (keys.hold ? 3 : 1); const ch = s[Math.floor(dlg.shown) - 1]; if ('，。！？…～：'.includes(ch)) dlg.wait = 160; } renderDlg(); }
+}
+function dlgPress() {
+  const s = dlg.lines[dlg.i];
+  if (dlg.shown < s.length) { dlg.shown = s.length; renderDlg(); return; }
+  dlg.i++; dlg.shown = 0;
+  if (dlg.i >= dlg.lines.length) { const f = dlg.onEnd; closeDlg(); if (f) f(); } else renderDlg();
+}
+function closeDlg() { dlg = null; $('#dlg').classList.add('hidden'); }
+
+function interact() {
+  const t = nearTarget(); if (!t) return;
+  if (t === 'npc') {
+    if (!me.talked) say('福伯', NPC_LINES(me), () => { me.talked = true; ss('hb_talked', true); presDirty = true; });
+    else say('福伯', [G.phase === 'p1done' ? '第一关辛苦啦！第二关在小孩房，三只猫在等你们～' : G.phase === 'p2done' ? '第二关也过了！第三关在主卧，去摸那个旋转的正方形～' : G.phase === 'p3done' ? '三关都过了！去客厅后墙的红包墙挑红包吧！' : G.phase === 'wall' ? '恭喜发财，红包拿好～' : '准备好了就去饭厅，大家一起摸那幅数回壁画！']);
+  }
+  if (t === 'pwall') {
+    if (G.phase === 'wall') return fade(openWall, '#2a1412', 300, 420);
+    if (G.phase === 'p3done') {
+      if (me.ready === 'p4') { const ps = actors(); return say('', [`等大家来红包墙（${ps.filter(p => p.ready === 'p4').length}/${ps.length}）`]); }
+      return say('', ['红包墙上挂着 20 个红包，每个都不一样……', '三关的名次加起来算总排名：第一名挑 6 个、第二名 4 个、第三名 2 个，妈咪另外 +3。', '大家都来摸过红包墙，就开始挑！'], () => { me.ready = 'p4'; ss('hb_ready', 'p4'); presDirty = true; });
+    }
+    say('', ['红包墙：闯完三关后，按名次来这里挑红包。', '第一名 6 个、第二名 4 个、第三名 2 个；妈咪另外 +3。']);
+  }
+  if (t === 'mural') {
+    if (['p1done', 'p2rules', 'p2go', 'p2done'].includes(G.phase)) return say('', ['第一关的壁画已经安静下来了。']);
+    if (G.phase !== 'house') return say('', ['一幅画满点点的壁画。']);
+    if (!me.talked) return say('', ['一幅画满点点的壁画……', '好像要先去客厅跟福伯打个招呼。']);
+    if (me.ready === 'p1') { const ps = actors(); return say('', [`等大家来摸壁画（${ps.filter(p => p.ready === 'p1').length}/${ps.length}）`]); }
+    say('', ['一幅画满点点的壁画，摸上去暖暖的……', '大家都摸过之后，就会一起被吸进去！'], () => { me.ready = 'p1'; ss('hb_ready', 'p1'); presDirty = true; });
+  }
+  if (t === 'square') {
+    if (G.phase === 'p3done') return say('', ['正方形停下来了，安安静静地浮在那里。']);
+    if (G.phase !== 'p2done') return say('', ['一个金色的正方形在半空中慢慢转着……', '好像要先完成第二关。']);
+    if (me.ready === 'p3') { const ps = actors(); return say('', [`等大家来摸正方形（${ps.filter(p => p.ready === 'p3').length}/${ps.length}）`]); }
+    return say('', ['金色的正方形转得越来越快，上面浮出好多数字……', '大家都摸过之后，就会一起进入最后一关！'], () => { me.ready = 'p3'; ss('hb_ready', 'p3'); presDirty = true; });
+  }
+  if (t === 'cats') {
+    if (G.phase === 'p2done') return say('', ['三只猫累坏了，在打呼噜。']);
+    if (G.phase !== 'p1done') return say('', ['红、绿、蓝三只猫守着三座秤台，正在打瞌睡。', '好像要先完成第一关。']);
+    if (me.ready === 'p2') { const ps = actors(); return say('', [`等大家来摸猫（${ps.filter(p => p.ready === 'p2').length}/${ps.length}）`]); }
+    say('', ['红、绿、蓝三只猫，各自守着一座秤台……', '门口上方挂着一道铁闸门。', '大家都摸过猫，闸门就会落下，第二关开始！'], () => { me.ready = 'p2'; ss('hb_ready', 'p2'); presDirty = true; });
+  }
+}
+
+/* ---------- update ---------- */
+function step(dt) {
+  tNow += dt;
+  readPeers(); hostTick(); botsStep(dt);
+  if (aEdge) { aEdge = false; if (dlg) dlgPress(); else if (me.scene === 'world' && !cut) interact(); }
+  dlgStep(dt);
+  if (me.scene === 'world') {
+    const cp = cut && cutPos(me.id);
+    if (cp) { me.x = cp.x; me.y = cp.y; me.moving = cp.moving; me.f = 'u'; presDirty = true; }
+    else if (!dlg && !busyFx) {
+      let vx = joy.x + ((keys.ArrowRight || keys.KeyD) ? 1 : 0) - ((keys.ArrowLeft || keys.KeyA) ? 1 : 0);
+      let vy = joy.y + ((keys.ArrowDown || keys.KeyS) ? 1 : 0) - ((keys.ArrowUp || keys.KeyW) ? 1 : 0);
+      const m = Math.hypot(vx, vy);
+      if (m > 0.15) { vx /= Math.max(1, m); vy /= Math.max(1, m); const sp = 70 * dt / 1000;
+        const nx = me.x + vx * sp, ny = me.y + vy * sp;
+        if (!blocked(nx, me.y)) me.x = nx; if (!blocked(me.x, ny)) me.y = ny;
+        me.f = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'r' : 'l') : (vy > 0 ? 'd' : 'u');
+        if (!me.moving) presDirty = true; me.moving = true; presDirty = true; }
+      else { if (me.moving) presDirty = true; me.moving = false; }
+    } else me.moving = false;
+  }
+  for (const r of remote.values()) {
+    if (cut) { const p = cutPos(r.id); if (p) { r.x = p.x; r.y = p.y; r.moving = p.moving; r.f = 'u'; continue; } }
+    if (Math.hypot(r.tx - r.x, r.ty - r.y) > 60) { r.x = r.tx; r.y = r.ty; } else { r.x += (r.tx - r.x) * 0.25; r.y += (r.ty - r.y) * 0.25; }
+  }
+  cam.x += (me.x - cam.x) * 0.15; cam.y += (me.y - 20 - cam.y) * 0.15;
+  presence();
+}
+
+/* ---------- test bots ---------- */
+const BOT_NAMES = ['小测一', '小测二', '小测三'];
+function addBot() {
+  if (actors().length >= 4) return toast('已经 4 个人了');
+  const i = bots.length; if (i >= 3) return;
+  const b = {id: 'bot' + i + me.id, name: BOT_NAMES[i], col: COLORS[(COLORS.indexOf(me.col) + 2 + i * 2) % 8], deco: DECOS[(i * 2 + 1) % 7][0], mom: false,
+    x: (8 + i * 3) * T, y: 26 * T, f: 'd', scene: 'world', joined: Date.now() + i, bot: true, ready: '', ack: '', res1: null, demo: '', moving: false, t: 0, gx: 0, gy: 0, idx: i};
+  bots.push(b);
+}
+function botsStep(dt) {
+  for (const b of bots) {
+    b.t -= dt;
+    if (cut) { const p = cutPos(b.id); if (p) { b.x = p.x; b.y = p.y; b.moving = p.moving; b.f = 'u'; } continue; }
+    if (['lobby', 'house', 'p1done', 'p2done', 'p3done'].includes(G.phase)) {
+      if (b.t <= 0) { b.t = 1200 + Math.random() * 2000;
+        const tx = G.phase === 'lobby' ? (3 + Math.random() * 18) * T : me.x + (Math.random() * 60 - 30), ty = G.phase === 'lobby' ? (21 + Math.random() * 7) * T : me.y + (Math.random() * 40 - 10);
+        b.gx = tx; b.gy = ty; }
+      const dx = b.gx - b.x, dy = b.gy - b.y, d = Math.hypot(dx, dy), sp = 45 * dt / 1000;
+      if (d > 3) { const nx = b.x + dx / d * sp, ny = b.y + dy / d * sp; let mv = false;
+        if (!blocked(nx, b.y)) { b.x = nx; mv = true; } if (!blocked(b.x, ny)) { b.y = ny; mv = true; }
+        b.moving = mv; b.f = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'); if (!mv) b.gx = b.x, b.gy = b.y; }
+      else b.moving = false;
+    }
+    if (G.phase === 'house' && me.ready === 'p1' && !b.ready && b.t < 600) b.ready = 'p1';
+    if (G.phase === 'p1done' && me.ready === 'p2' && b.ready !== 'p2' && b.t < 600) { b.ready = 'p2'; b.x = 56 + b.idx * 16; b.y = 250; }
+    if (G.phase === 'p3done' && me.ready === 'p4' && b.ready !== 'p4' && b.t < 600) { b.ready = 'p4'; b.x = 150 + b.idx * 14; b.y = 214; }
+    if (G.phase === 'p2done' && me.ready === 'p3' && b.ready !== 'p3' && b.t < 600) { b.ready = 'p3'; b.x = 288 + b.idx * 16; b.y = 262; }
+    for (const lv of ['p1', 'p2', 'p3']) if (G.phase === lv + 'rules' && b.ack !== lv) {
+      if (b.idx === 0 && !b['dm' + lv]) { b['dm' + lv] = performance.now() + 6000; b.demo = lv; }
+      if (b.demo === lv && performance.now() > b['dm' + lv]) b.demo = '';
+      if (!b.demo && b.t < 300) { b.ack = lv; b.t = 1000; }
+    }
+    if (G.phase === 'p1go' && !b.res1) { if (!b.fin) b.fin = performance.now() + 15000 + Math.random() * 30000; if (performance.now() > b.fin) b.res1 = {ms: Math.round(b.fin - (pz.start || b.fin - 20000) + 3000)}; }
+  }
+}
+
+/* ---------- HUD ---------- */
+let hudKey = '';
+function hud() {
+  const ps = actors(), n = ps.length, host = amHost();
+  let st = '', btn = '';
+  if (me.scene !== 'world') return;
+  if (G.phase === 'lobby') { st = `操场集合中：${n}/4 人` + (host ? '（你是队长）' : '，等队长出发'); btn = (host ? '<button class="main" data-b="start">人齐了，出发！</button>' : '') + (n < 4 ? ' <button data-b="bot">＋测试小人</button>' : ''); }
+  else if (G.phase === 'walkin') st = '♪ 大家并排走进家里（BGM 之后加）';
+  else if (G.phase === 'house') { const r = ps.filter(p => p.ready === 'p1').length;
+    st = !me.talked ? '去客厅跟福伯说话' : me.ready !== 'p1' ? '去饭厅摸数回壁画（第一关）' : `等大家摸壁画：${r}/${n}`; }
+  else if (G.phase === 'p1done') { const r = ps.filter(p => p.ready === 'p2').length;
+    st = me.ready !== 'p2' ? '第一关完成！去小孩房摸三只猫（第二关）' : `等大家来摸猫：${r}/${n}`; }
+  else if (G.phase === 'p2rules' || G.phase === 'p2go') st = '第二关进行中';
+  else if (G.phase === 'p2done') { const r = ps.filter(p => p.ready === 'p3').length;
+    st = me.ready !== 'p3' ? '第二关完成！去主卧摸旋转的正方形（第三关）' : `等大家来摸正方形：${r}/${n}`; }
+  else if (G.phase === 'p3rules' || G.phase === 'p3go') st = '第三关进行中';
+  else if (G.phase === 'p3done') { const r = ps.filter(p => p.ready === 'p4').length;
+    st = me.ready !== 'p4' ? '三关全部完成！去客厅后墙的红包墙' : `等大家来红包墙：${r}/${n}`; }
+  else if (G.phase === 'wall') st = '红包墙开好了（再摸一次红包墙可以看结果）';
+  else st = '…';
+  if (past('p1done')) btn += ' <button data-b="ovr">总排名</button>';
+  const chips = ps.map(p => `<span class="chip"><i style="background:${p.col}"></i>${esc((p.mom ? '✿' : '') + p.name)}${p.id === me.id ? '（你）' : ''}${p.id === hostId() ? ' ★' : ''}</span>`).join('');
+  const chipsN = chips + (G.phase === 'lobby' && room !== undefined ? `<div style="width:100%;font-size:11px;color:#9d9a92;margin-top:4px">${esc(netState)}</div>` : '');
+  const key = st + btn + chipsN;
+  if (key === hudKey) return; hudKey = key;
+  $('#st').textContent = st; $('#btns').innerHTML = btn; $('#chips').innerHTML = chipsN;
+}
+$('#btns').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.b === 'bot') addBot();
+  if (b.dataset.b === 'ovr') openStandings();
+  if (b.dataset.b === 'start' && amHost() && G.phase === 'lobby') { const ids = actors().sort((a, c) => a.joined - c.joined).map(p => p.id); hostSet('walkin', {order: ids}); } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function toast(s) { say('', [s]); }
+
+/* ---------- suck-in ---------- */
+function suckIn() {
+  closeDlg(); busyFx = true;
+  const r = cv.getBoundingClientRect(), cx = Math.max(0, Math.min(WW - W, cam.x - W / 2)), cy = Math.max(0, Math.min(WH - H, cam.y - H / 2));
+  const ox = ((MURAL.x - cx) / W) * 100, oy = ((MURAL.y - cy) / H) * 100;
+  cv.style.transformOrigin = `${ox}% ${oy}%`;
+  const a = cv.animate([{transform: 'scale(1) rotate(0)', filter: 'brightness(1)'}, {transform: 'scale(1.6) rotate(200deg)', filter: 'brightness(1.6)', offset: .6}, {transform: 'scale(0.02) rotate(540deg)', filter: 'brightness(3)'}], {duration: 1400, easing: 'ease-in'});
+  $('#fx').animate([{opacity: 0}, {opacity: 1}], {duration: 1400, fill: 'forwards'});
+  a.onfinish = () => { busyFx = false; openPuzzle(true); $('#fx').animate([{opacity: 1}, {opacity: 0}], {duration: 500, fill: 'forwards'}); };
+}
+
+/* Heavy 13 rules engine: pure state, driven by the host (or locally in demo). */
+const H13 = (() => {
+  const LIMIT = 13, HAND2 = [1, 1, 1, 1];
+  const sum = a => a.reduce((s, x) => s + (x % 10), 0);
+  function newGame(roster, rounds, tb, games) {
+    const n = roster.length;
+    return {hv: 1, g: 1, GN: games || 1, tot: Array(n).fill(0), hist: [], pku: Array(n).fill(0), pe: null, r: 1, R: rounds, n, pl: roster, st: [[], [], []], pen: Array(n).fill(0), pseq: Array(n).fill(0), seq: 0,
+      used: Array(n).fill(0), ch: roster.map(() => [2, 2, 2, 1]), tb, ph: 'pick', rd: Array(n).fill(0), pk: null,
+      q: [], ps: [], pd: Array(n).fill(0), cur: -1, step: 0, ev: null, lp: -1};
+  }
+  const hasCard = (S, i, c) => c >= 0 && c <= 6 && !(S.used[i] >> c & 1);
+  const validPick = (S, i, p) => Array.isArray(p) && hasCard(S, i, p[0]) && p[1] >= 0 && p[1] <= 3 && S.ch[i][p[1]] > 0;
+  function reveal(S, picks) {
+    S.pk = picks.map(p => [p[0], p[1]]);
+    for (let i = 0; i < S.n; i++) { S.used[i] |= 1 << S.pk[i][0]; S.ch[i][S.pk[i][1]]--; }
+    S.ph = 'reveal';
+  }
+  function order(S) {
+    const idx = [...Array(S.n).keys()], cw = i => (i - S.tb + S.n) % S.n;
+    return idx.sort((a, b) => ((S.pk[b][1] === 3) - (S.pk[a][1] === 3)) || (S.pk[b][0] - S.pk[a][0]) || (cw(a) - cw(b)));
+  }
+  function beginPlace(S) { S.q = order(S); S.ps = []; S.pd = Array(S.n).fill(0); S.lp = -1; S.ph = 'place'; S.cur = S.q[0]; S.step++; }
+  const canPass = (S, i) => S.ph === 'place' && S.cur === i && !S.pd[i] && S.q[0] === i && S.q.length > 1;
+  function doPass(S, i) {
+    if (!canPass(S, i)) return false;
+    S.pd[i] = 1; S.q.shift(); S.ps.push(i);
+    S.ev = {n: (S.ev ? S.ev.n : 0) + 1, t: 'pass', p: i};
+    next(S); return true;
+  }
+  function doPlace(S, i, s) {
+    if (S.ph !== 'place' || S.cur !== i) return false;
+    const k = S.pk[i][1], w = S.pk[i][0];
+    if (k < 3) s = k; else if (!(s >= 0 && s <= 2)) return false;
+    const from = sum(S.st[s]), to = from + w;
+    let taken = 0;
+    if (to >= LIMIT) { taken = S.st[s].length; S.pen[i] += taken; S.pseq[i] = ++S.seq; S.lp = i; S.st[s] = [i * 10 + w]; }
+    else S.st[s].push(i * 10 + w);
+    if (S.q[0] === i) S.q.shift(); else S.ps.pop();
+    S.ev = {n: (S.ev ? S.ev.n : 0) + 1, t: taken || to >= LIMIT ? 'bust' : 'place', p: i, s, w, from, to, k: taken};
+    next(S); return true;
+  }
+  function next(S) {
+    S.step++;
+    if (S.q.length) S.cur = S.q[0];
+    else if (S.ps.length) S.cur = S.ps[S.ps.length - 1];
+    else { S.cur = -1; S.ph = 'result'; if (S.lp >= 0) S.tb = S.lp; }
+  }
+  function nextRound(S) {
+    if (S.r >= S.R) {
+      for (let i = 0; i < S.n; i++) S.tot[i] += S.pen[i];
+      S.hist.push(S.pen.slice());
+      S.ph = S.g < S.GN ? 'gameover' : 'end'; return;
+    }
+    S.r++; S.ph = 'pick'; S.rd = Array(S.n).fill(0); S.pk = null; S.q = []; S.ps = []; S.cur = -1;
+    if ((S.r - 1) % 7 === 0) { S.used = Array(S.n).fill(0); S.ch = S.pl.map(() => HAND2.slice()); S.fresh = S.r; }   // second hand: chips 1 of each
+  }
+  function nextGame(S) {
+    S.g++; S.r = 1; S.st = [[], [], []]; S.pen = Array(S.n).fill(0); S.pseq = Array(S.n).fill(0); S.seq = 0;
+    S.used = Array(S.n).fill(0); S.ch = S.pl.map(() => [2, 2, 2, 1]); S.ph = 'pick'; S.rd = Array(S.n).fill(0);
+    S.pk = null; S.q = []; S.ps = []; S.cur = -1; S.ev = null; S.lp = -1; S.fresh = 0; S.pku = Array(S.n).fill(0); S.pe = null;
+  }
+  function ranking(S) {
+    const done = S.ph === 'end' || S.ph === 'gameover', T = i => S.tot[i] + (done ? 0 : S.pen[i]);
+    const idx = [...Array(S.n).keys()].sort((a, b) => T(a) - T(b) || S.pen[a] - S.pen[b] || S.pseq[a] - S.pseq[b]);
+    let rank = 0, prev = null;
+    return idx.map((i, k) => { const key = T(i) + ':' + S.pen[i] + ':' + S.pseq[i]; if (key !== prev) rank = k + 1; prev = key; return {i, rank, pen: T(i), last: S.pen[i]}; });
+  }
+  /* --- simple AI --- */
+  function aiPick(S, i) {
+    let best = null, bs = Infinity;
+    for (let c = 0; c <= 6; c++) if (hasCard(S, i, c)) for (let k = 0; k <= 3; k++) if (S.ch[i][k] > 0) {
+      let cost;
+      const risk = s => { const t = sum(S.st[s]), m = LIMIT - t - c, r = S.st[s].length;
+        return m <= 0 ? r : m <= 2 ? r * 0.6 : m <= 4 ? r * 0.3 : m <= 6 ? r * 0.1 : 0; };
+      if (k < 3) cost = risk(k); else cost = Math.min(risk(0), risk(1), risk(2)) + 0.8 + (S.R - S.r < 2 ? -0.7 : 0);
+      cost += -c * 0.04 + Math.random() * 0.35;
+      if (cost < bs) { bs = cost; best = [c, k]; }
+    }
+    return best;
+  }
+  function aiPlace(S, i) {
+    const [w, k] = S.pk[i];
+    const bust = s => sum(S.st[s]) + w >= LIMIT ? S.st[s].length : 0;
+    if (k === 3) { let s = 0, b = Infinity; for (let t = 0; t < 3; t++) { const v = bust(t) * 100 + sum(S.st[t]); if (v < b) { b = v; s = t; } } return {t: 'place', s}; }
+    if (bust(k) >= 2 && canPass(S, i)) return {t: 'pass'};
+    return {t: 'place'};
+  }
+  /* --- driver: advances S using io for human input; D keeps timers and private picks --- */
+  function drive(S, D, io, now) {
+    let ch = false;
+    if (S.ph === 'pick') {
+      for (let i = 0; i < S.n; i++) if (!S.rd[i]) {
+        let p = null;
+        if (S.pl[i].ai) { if (!D.ai[i]) D.ai[i] = now + 500 + Math.random() * 1500; if (now > D.ai[i]) p = aiPick(S, i); }
+        else p = io.pick(i, S.r);
+        if (p && validPick(S, i, p)) { D.picks[i] = p; S.rd[i] = 1; ch = true; }
+      }
+      if (S.rd.every(Boolean)) {
+        for (let i = 0; i < S.n; i++) if (!D.picks[i]) { const p = S.pl[i].ai ? aiPick(S, i) : io.pick(i, S.r); if (p && validPick(S, i, p)) D.picks[i] = p; else S.rd[i] = 0; }
+        if (S.rd.every(Boolean)) { reveal(S, D.picks); D.t = now; D.ai = {}; D.picks = []; }
+        ch = true;
+      }
+    } else if (S.ph === 'reveal') { if (now - D.t > 2200) { beginPlace(S); D.t = now; ch = true; } }
+    else if (S.ph === 'place') {
+      const i = S.cur;
+      if (now - D.t > 600) {
+        let a = null;
+        if (S.pl[i].ai) { if (now - D.t > 1100) a = aiPlace(S, i); }
+        else { a = io.act(i, S.step); if (!a && !canPass(S, i) && S.pk[i][1] < 3 && now - D.t > 1300) a = {t: 'place'}; }
+        if (a && (a.t === 'pass' ? doPass(S, i) : doPlace(S, i, a.s))) { D.t = now; ch = true; }
+      }
+    } else if (S.ph === 'result') { if (now - D.t > 2600) { nextRound(S); D.t = now; ch = true; } }
+    else if (S.ph === 'gameover') { if (now - D.t > 7000) { nextGame(S); D.t = now; D.ai = {}; ch = true; } }
+    if (ch) S.hv++;
+    return ch;
+  }
+  const newDriver = () => ({t: 0, ai: {}, picks: []});
+  /* mom's peek: once per game, before she plays, see the chip colour of someone who already played this round */
+  const PEEKS = 1;
+  const canPeek = (S, i, t) => S.ph === 'pick' && S.pl[i] && S.pl[i].mom && !S.rd[i] && t !== i && !!S.rd[t] && (S.pku ? S.pku[i] : 0) < PEEKS;
+  function doPeek(S, D, i, t) {
+    if (!canPeek(S, i, t) || !D.picks[t]) return false;
+    if (!S.pku) S.pku = Array(S.n).fill(0);
+    S.pku[i]++; S.pe = {g: S.g, r: S.r, by: i, t, k: D.picks[t][1]}; S.hv++; return true;
+  }
+  return {PEEKS, canPeek, doPeek, newGame, validPick, canPass, doPass, doPlace, ranking, aiPick, aiPlace, drive, newDriver, sum, LIMIT, hasCard};
+})();
+
+/* ---------- level 1: Slitherlink ---------- */
+const pc = $('#pc'), pg = pc.getContext('2d');
+const blankB = n => ({h: Array.from({length: n + 1}, () => Array(n).fill(0)), v: Array.from({length: n}, () => Array(n + 1).fill(0))});
+const pz = Object.assign({...blankB(8), hints: 0, start: 0}, ss('hb_pz') || {});
+pz.P = PZ; pz.n = 8; pz.undo = []; pz.done = !!me.res1; pz.mode = 1;
+let dz = null, B = pz;
+let PS = 300, cell = 30, pad = 16, drag = null;
+function savePz() { ss('hb_pz', {h: pz.h, v: pz.v, hints: pz.hints, start: pz.start}); }
+function openPuzzle(anim) {
+  me.scene = 'puzzle'; presDirty = true; closeDlg();
+  $('#game').classList.add('hidden'); $('#pz').classList.remove('hidden');
+  B = dz || pz; pzHeader(); sizePuzzle(); updHint();
+  if (anim) $('#pz').animate([{transform: 'scale(.2) rotate(-90deg)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 600, easing: 'ease-out'});
+  if (G.phase === 'p1go') { if (!pz.start && !pz.done) startCountdown(); }
+  if (G.phase === 'p1done') { rankShown = true; showRank(); }
+}
+function pzHeader() {
+  const d = B === dz;
+  $('#pzt').textContent = d ? '试玩 · 数回 5×5（不计时）' : '第一关 · 数回 8×8';
+  $('#dexit').classList.toggle('hidden', !d);
+  $('#hint').classList.toggle('hidden', d || !me.mom);
+  $('#clr').classList.toggle('hidden', d);
+}
+function startDemo1() { me.demo = 'p1'; presDirty = true; dz = {...blankB(5), P: DEMO1, n: 5, undo: [], done: false, hints: 0}; B = dz; pzHeader(); sizePuzzle(); }
+function endDemo1() { me.demo = ''; presDirty = true; dz = null; B = pz; pzHeader(); sizePuzzle(); }
+$('#dexit').onclick = endDemo1;
+function startCountdown() {
+  if (pz.start || pz.done || cdRun) return;
+  cdRun = true;
+  const el = $('#cd'); el.classList.remove('hidden'); let n = 3; el.textContent = n;
+  const iv = setInterval(() => { n--; if (n > 0) el.textContent = n; else if (n === 0) el.textContent = '开始！'; else { clearInterval(iv); cdRun = false; el.classList.add('hidden'); if (G.phase === 'p1go') { pz.start = Date.now(); savePz(); } } }, 800);
+}
+let cdRun = false;
+function sizePuzzle() {
+  const b = $('#pzb'); if (!b.clientWidth) return;
+  const s = Math.floor(Math.min(b.clientWidth, b.clientHeight) - 4), dpr = devicePixelRatio || 1;
+  PS = Math.max(200, s); pc.style.width = pc.style.height = PS + 'px'; pc.width = pc.height = Math.round(PS * dpr);
+  pad = Math.round(PS * 0.06); cell = (PS - pad * 2) / B.n; drawPz();
+}
+function clueAt(r, c) {
+  const ch = B.P.clues[r][c]; if (ch !== '.') return {k: +ch, hint: false};
+  const hi = B.P.hints.slice(0, B.hints).findIndex(([a, b]) => a === r && b === c);
+  return hi >= 0 ? {k: +B.P.full[r][c], hint: true} : null;
+}
+function drawPz() {
+  const g = pg, d = devicePixelRatio || 1, N = B.n; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, PS, PS);
+  const X = c => pad + c * cell, Y = r => pad + r * cell;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(cell * .55)}px ui-monospace,Menlo,monospace`;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const cl = clueAt(r, c); if (!cl) continue;
+    const e = [B.h[r][c], B.h[r + 1][c], B.v[r][c], B.v[r][c + 1]], on = e.filter(x => x === 1).length;
+    if (cl.hint) { g.fillStyle = 'rgba(255,159,208,.35)'; g.fillRect(X(c) + 2, Y(r) + 2, cell - 4, cell - 4); }
+    g.fillStyle = on > cl.k ? '#d9463b' : cl.hint ? '#a0306a' : (on === cl.k && cl.k > 0) ? '#a19c90' : '#2a2a30';
+    g.fillText(cl.k, X(c) + cell / 2, Y(r) + cell / 2 + 1);
+  }
+  g.lineCap = 'round';
+  const lw = Math.max(4, cell * .16), solved = B.done;
+  for (let r = 0; r <= N; r++) for (let c = 0; c < N; c++) edge(g, B.h[r][c], X(c), Y(r), X(c + 1), Y(r), lw, solved);
+  for (let r = 0; r < N; r++) for (let c = 0; c <= N; c++) edge(g, B.v[r][c], X(c), Y(r), X(c), Y(r + 1), lw, solved);
+  g.fillStyle = '#2a2a30';
+  for (let r = 0; r <= N; r++) for (let c = 0; c <= N; c++) { g.beginPath(); g.arc(X(c), Y(r), Math.max(2.2, cell * .07), 0, 7); g.fill(); }
+}
+function edge(g, s, x1, y1, x2, y2, lw, solved) {
+  if (s === 1) { g.strokeStyle = solved ? '#2f9e44' : '#3e63dd'; g.lineWidth = lw; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  if (s === 2) { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, k = cell * .1; g.strokeStyle = '#d9463b'; g.lineWidth = 2; g.beginPath(); g.moveTo(mx - k, my - k); g.lineTo(mx + k, my + k); g.moveTo(mx + k, my - k); g.lineTo(mx - k, my + k); g.stroke(); }
+}
+const canPlay = () => B === dz ? !dz.done : (G.phase === 'p1go' && pz.start && !pz.done);
+function gridPt(e) { const r = pc.getBoundingClientRect(); return {x: (e.clientX - r.left - pad) / cell, y: (e.clientY - r.top - pad) / cell}; }
+function nearestEdge(p) {
+  let best = null; const N = B.n;
+  const hr = Math.round(p.y), hc = Math.floor(p.x); if (hr >= 0 && hr <= N && hc >= 0 && hc < N) best = {t: 'h', r: hr, c: hc, d: Math.abs(p.y - hr)};
+  const vc = Math.round(p.x), vr = Math.floor(p.y); if (vc >= 0 && vc <= N && vr >= 0 && vr < N) { const d = Math.abs(p.x - vc); if (!best || d < best.d) best = {t: 'v', r: vr, c: vc, d}; }
+  return best && best.d < 0.45 ? best : null;
+}
+const getE = e => e.t === 'h' ? B.h[e.r][e.c] : B.v[e.r][e.c];
+const setE = (e, s) => { if (e.t === 'h') B.h[e.r][e.c] = s; else B.v[e.r][e.c] = s; };
+const pushUndo = () => { B.undo.push(JSON.stringify([B.h, B.v])); if (B.undo.length > 200) B.undo.shift(); };
+pc.addEventListener('pointerdown', e => {
+  if (!canPlay()) return; pc.setPointerCapture(e.pointerId);
+  const p = gridPt(e), dot = {c: Math.round(p.x), r: Math.round(p.y)};
+  drag = {x0: e.clientX, y0: e.clientY, dot: Math.hypot(p.x - dot.c, p.y - dot.r) < 0.38 ? dot : null, moved: false, val: null};
+});
+pc.addEventListener('pointermove', e => {
+  if (!drag || !canPlay()) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+  const N = B.n, p = gridPt(e), dot = {c: Math.round(p.x), r: Math.round(p.y)};
+  if (Math.hypot(p.x - dot.c, p.y - dot.r) > 0.38 || dot.c < 0 || dot.c > N || dot.r < 0 || dot.r > N) return;
+  if (!drag.dot) { drag.dot = dot; drag.moved = true; return; }
+  const dc = dot.c - drag.dot.c, dr = dot.r - drag.dot.r;
+  if (Math.abs(dc) + Math.abs(dr) !== 1) { if (dc || dr) drag.dot = dot; return; }
+  const ed = dr === 0 ? {t: 'h', r: dot.r, c: Math.min(dot.c, drag.dot.c)} : {t: 'v', r: Math.min(dot.r, drag.dot.r), c: dot.c};
+  if (!drag.moved) pushUndo();
+  drag.moved = true;
+  if (drag.val === null) drag.val = getE(ed) === 1 ? 0 : 1;
+  setE(ed, pz.mode === 2 ? (drag.val ? 2 : 0) : drag.val); drag.dot = dot; changed();
+});
+pc.addEventListener('pointerup', e => {
+  if (!drag) return; const d = drag; drag = null;
+  if (d.moved || !canPlay()) return;
+  const ed = nearestEdge(gridPt(e)); if (!ed) return;
+  pushUndo(); const s = getE(ed);
+  setE(ed, pz.mode === 1 ? (s === 1 ? 0 : 1) : (s === 2 ? 0 : 2)); changed();
+});
+function changed() {
+  drawPz(); if (B === pz) savePz();
+  const N = B.n, P = B.P; let ok = true;
+  for (let r = 0; r <= N && ok; r++) for (let c = 0; c < N; c++) if ((B.h[r][c] === 1) !== (P.h[r][c] === 1)) { ok = false; break; }
+  for (let r = 0; r < N && ok; r++) for (let c = 0; c <= N; c++) if ((B.v[r][c] === 1) !== (P.v[r][c] === 1)) { ok = false; break; }
+  if (!ok) return;
+  if (B === dz) { dz.done = true; drawPz(); const el = $('#cd'); el.textContent = '试玩完成！'; el.classList.remove('hidden'); setTimeout(() => { el.classList.add('hidden'); if (B === dz) endDemo1(); }, 1300); }
+  else solved();
+}
+function solved() {
+  pz.done = true; me.res1 = {ms: Date.now() - pz.start}; ss('hb_res1', me.res1); presDirty = true; drawPz();
+  const el = $('#cd'); el.textContent = '完成！'; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 1500);
+}
+$('#mLine').onclick = () => { pz.mode = 1; $('#mLine').classList.add('on'); $('#mX').classList.remove('on'); };
+$('#mX').onclick = () => { pz.mode = 2; $('#mX').classList.add('on'); $('#mLine').classList.remove('on'); };
+$('#undo').onclick = () => { if (!canPlay() || !B.undo.length) return; [B.h, B.v] = JSON.parse(B.undo.pop()); changed(); };
+$('#clr').onclick = () => { if (!canPlay()) return; pushUndo(); B.h = B.h.map(r => r.map(() => 0)); B.v = B.v.map(r => r.map(() => 0)); changed(); };
+$('#hint').onclick = () => { if (B !== pz || !canPlay() || !me.mom || pz.hints >= 2) return; pz.hints++; savePz(); updHint(); drawPz(); };
+function updHint() { $('#hint').textContent = `妈咪提示（剩 ${2 - pz.hints} 次）`; $('#hint').disabled = pz.hints >= 2; }
+const fmt = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+let miniKey = '';
+function minis() {
+  const ps = actors().slice(0, 4), done = ps.filter(p => p.res1).sort((a, b) => a.res1.ms - b.res1.ms);
+  const key = ps.map(p => p.id + (p.res1 ? p.res1.ms : '') + p.ack + p.demo).join('|') + G.phase;
+  if (key !== miniKey) { miniKey = key; const box = $('#minis'); box.innerHTML = '';
+    for (const p of ps) { const d = document.createElement('div'); d.className = 'mini' + (p.res1 ? ' ok' : '');
+      const c = charIcon(p, 56);
+      const t = document.createElement('div'); const nm = document.createElement('div'); nm.textContent = (p.mom ? '✿' : '') + p.name + (p.id === me.id ? ' ·你' : '');
+      const s = document.createElement('div'); s.className = 's';
+      s.textContent = p.res1 ? `第${done.indexOf(p) + 1}名 ${fmt(p.res1.ms)}` : p.demo === 'p1' ? '试玩中…' : G.phase === 'p1rules' ? (p.ack === 'p1' ? '准备好了' : '看规则…') : '解题中…';
+      t.append(nm, s); d.append(c, t); box.append(d); } }
+  $('#tm').textContent = B === dz ? '试玩' : pz.done && me.res1 ? fmt(me.res1.ms) : pz.start ? fmt(Date.now() - pz.start) : '00:00';
+}
+function rankRow(label, p, right) {
+  const d = document.createElement('div'); d.className = 'rk';
+  const b = document.createElement('b'); b.textContent = label;
+  const c = charIcon(p, 64);
+  const s = document.createElement('span'); s.textContent = (p.mom ? '✿' : '') + p.name; const t = document.createElement('small'); t.textContent = right;
+  d.append(b, c, s, t); return d;
+}
+function showRank() {
+  const ps = actors().slice(0, 4), fin = ps.filter(p => p.res1).sort((a, b) => a.res1.ms - b.res1.ms), rest = ps.filter(p => !p.res1);
+  const box = $('#rkl'); box.innerHTML = ''; $('#rkt').textContent = '第一关成绩';
+  [...fin, ...rest].forEach((p, i) => box.append(rankRow(p.res1 ? `第${i + 1}` : '—', p, p.res1 ? fmt(p.res1.ms) : '未完成')));
+  ls('hb_level1', fin.map((p, i) => ({name: p.name, rank: i + 1, ms: p.res1.ms})));
+  $('#rank').classList.remove('hidden');
+}
+$('#home').onclick = () => fade(goHome);
+function goHome() {
+  $('#rank').classList.add('hidden'); $('#pz').classList.add('hidden'); $('#h3').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#r3').classList.add('hidden');
+  if (me.scene === 'r3') { me.x = 312; me.y = 262; me.f = 'u'; } else if (me.scene === 'h13') { me.x = 72; me.y = 252; me.f = 'u'; } else { me.x = 184; me.y = 5 * T + 12; me.f = 'd'; }
+  me.scene = 'world'; presDirty = true; resize(); snapCam();
+}
+
+/* ---------- rules popup (both levels) ---------- */
+let rulesLv = 0;
+function rulesTick() {
+  const lv = G.phase === 'p1rules' ? 1 : G.phase === 'p2rules' ? 2 : G.phase === 'p3rules' ? 3 : 0;
+  const show = !!lv && me.scene === ['', 'puzzle', 'h13', 'r3'][lv] && !me.demo && !busyFx;
+  $('#rules').classList.toggle('hidden', !show);
+  if (!show) return;
+  if (rulesLv !== lv) {
+    rulesLv = lv;
+    $('#rt').textContent = ['', '数回规则', 'Heavy 13 规则', '数方格规则'][lv];
+    $('#rb').replaceChildren($('#tr' + lv).content.cloneNode(true));
+    $('#demoBtn').textContent = ['', '先试玩一题（5×5）', '先试玩 5 回合', '先做 3 题例子'][lv];
+  }
+  const tag = 'p' + lv, ps = actors(), a = ps.filter(p => p.ack === tag).length, d = ps.filter(p => p.demo === tag).length;
+  $('#ok').disabled = $('#demoBtn').disabled = me.ack === tag;
+  $('#ok').textContent = me.ack === tag ? '已确定，等其他人' : '确定开始';
+  $('#ackw').textContent = `准备好了 ${a}/${ps.length}` + (d ? ` · ${d} 人试玩中（试玩完才会开始）` : '');
+}
+$('#ok').onclick = () => { if (!rulesLv) return; me.ack = 'p' + rulesLv; ss('hb_ack', me.ack); presDirty = true; };
+$('#demoBtn').onclick = () => { if (rulesLv === 1) startDemo1(); else if (rulesLv === 2) startDemo2(); else if (rulesLv === 3) startDemo3(); };
+
+/* ---------- level 2: Heavy 13 (screen) ---------- */
+const SC = ['#c0473f', '#4f9a5b', '#4a6fc4'], SN = ['红', '绿', '蓝'], CHN = ['红', '绿', '蓝', '彩色'];
+const CAT_NAMES = ['红猫教练', '绿猫教练', '蓝猫教练'], CAT_COLS = ['#e5484d', '#46a758', '#3e63dd'];
+const hc = $('#hc'), hg = hc.getContext('2d'), HW = 256, HH = 176;
+let HG = null, HD = H13.newDriver(), hEndAt = 0, missAt = {}, hK = 4;
+let DS = null, DD = null, dIO = {pick: null, act: null};
+let ui = {c: -1, k: -1, r: 0, sentR: 0, sentStep: -1}, lastEv = 0, flash = {s: -1, t: -1e9, k: 0}, h3Key = '', gateT = -1e9;
+const pById = id => id === me.id ? me : remote.get(id);
+const curS = () => DS || HG;
+const myIdx = S => S ? S.pl.findIndex(p => p.id === me.id) : -1;
+const demoIO = {pick: (i, r) => dIO.pick && dIO.pick.r === r ? dIO.pick.p : null, act: (i, st) => dIO.act && dIO.act.st === st ? dIO.act : null};
+const netIO = {
+  pick: (i, r) => { const p = pById(HG.pl[i].id); return p && p.h2 && p.h2.r === r && p.h2.pick ? p.h2.pick : null; },
+  act: (i, st) => { const p = pById(HG.pl[i].id); return p && p.h2 && p.h2.act && p.h2.act.st === st ? p.h2.act : null; }};
+
+function drawCat(g, x, y, s, mood) {
+  x = Math.round(x); y = Math.round(y);
+  const shake = mood === 3 ? (Math.floor(tNow / 60) % 2 ? 1 : -1) : 0, R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a + shake, y + b, w, h); };
+  const body = lighten(CAT_COLS[s], .55), dark = '#1b1b20';
+  R(-7, -11, 14, 11, dark); R(-6, -10, 12, 9, body);
+  R(-6, -13, 3, 3, dark); R(3, -13, 3, 3, dark); R(-5, -12, 1, 2, body); R(4, -12, 1, 2, body);
+  R(-6, -3, 12, 2, lighten(CAT_COLS[s], .3));
+  if (mood === 0) { R(-4, -7, 3, 1, dark); R(1, -7, 3, 1, dark); g.fillStyle = '#6c6d75'; g.font = '6px system-ui'; g.textAlign = 'left'; g.fillText('z', x + 7, y - 12 - (Math.floor(tNow / 500) % 2)); }
+  else if (mood === 1) { R(-4, -7, 2, 1, dark); R(-3, -8, 1, 1, dark); R(2, -7, 2, 1, dark); R(2, -8, 1, 1, dark); }
+  else if (mood === 2) { R(-4, -8, 2, 2, dark); R(2, -8, 2, 2, dark); R(-1, -5, 2, 1, dark); }
+  else { R(-4, -8, 1, 1, dark); R(-3, -7, 1, 1, dark); R(-4, -6, 1, 1, dark); R(3, -8, 1, 1, dark); R(2, -7, 1, 1, dark); R(3, -6, 1, 1, dark); R(-1, -4, 2, 2, dark); R(6, -11, 1, 3, '#7fc4ff'); }
+  R(-1, -6, 2, 1, '#f3a0a0');
+}
+function drawGate(g) {
+  if (!gateDown()) return;
+  const x = 7 * T, y = 10 * T, p = Math.min(1, (performance.now() - gateT) / 240);
+  const h = Math.round(T * (gateT < -1e8 ? 1 : p));
+  g.fillStyle = '#2b2b30'; g.fillRect(x - 1, y - 2, T + 2, 3);
+  for (let i = 0; i < 5; i++) { g.fillStyle = '#3c3c44'; g.fillRect(x + 1 + i * 3, y, 2, h); g.fillStyle = '#6c6d75'; g.fillRect(x + 1 + i * 3, y, 1, h); }
+  g.fillStyle = '#2b2b30'; g.fillRect(x, y + h - 2, T, 2);
+  if (performance.now() - gateT < 900) label(g, '哐！', x + 8, y - 6, '#ffd98a', 8);
+}
+function gateSlam() { closeDlg(); busyFx = true; gateT = performance.now(); setTimeout(() => { if (gateDown()) fade(openH13, null, 320, 420); else busyFx = false; }, 1300); }
+function openH13() {
+  me.scene = 'h13'; presDirty = true; closeDlg(); busyFx = false;
+  $('#game').classList.add('hidden'); $('#h3').classList.remove('hidden'); sizeH13(); h3Key = '';
+  lastEv = HG && HG.ev ? HG.ev.n : 0;
+  if (G.phase === 'p2done') showRank2();
+}
+function sizeH13() { const w = hc.clientWidth || 256; hK = Math.max(3, Math.min(5, Math.round(w * (devicePixelRatio || 1) / HW))); hc.width = HW * hK; hc.height = HH * hK; }
+addEventListener('resize', () => { if (me.scene === 'h13') sizeH13(); });
+
+function startDemo2() {
+  me.demo = 'p2'; presDirty = true;
+  const roster = [{id: me.id, name: me.name, col: me.col, deco: me.deco, mom: me.mom, ai: false},
+    ...CAT_NAMES.map((n, i) => ({id: 'c' + i, name: n, col: CAT_COLS[i], deco: 'cat', mom: false, ai: true}))];
+  DS = H13.newGame(roster, 5, Math.floor(Math.random() * 4)); DD = H13.newDriver(); DD.t = performance.now();
+  dIO = {pick: null, act: null}; ui = {c: -1, k: -1, r: 0, sentR: 0, sentStep: -1}; lastEv = 0; h3Key = '';
+}
+function endDemo2() { DS = null; DD = null; me.demo = ''; presDirty = true; ui = {c: -1, k: -1, r: 0, sentR: 0, sentStep: -1}; lastEv = HG && HG.ev ? HG.ev.n : 0; h3Key = ''; }
+function sendPick() {
+  const S = curS(), p = [ui.c, ui.k]; if (!S || !H13.validPick(S, myIdx(S), p)) return;
+  if (DS) dIO.pick = {r: S.r, p}; else { me.h2 = {r: S.r, pick: p, act: null}; presDirty = true; }
+  ui.sentR = S.r; h3Key = '';
+}
+function sendAct(a) {
+  const S = curS(); a.st = S.step;
+  if (DS) dIO.act = a; else { me.h2 = Object.assign({}, me.h2, {act: a}); presDirty = true; }
+  ui.sentStep = S.step; h3Key = '';
+}
+function evText(S, ev) {
+  if (!ev) return '';
+  const nm = S.pl[ev.p] ? S.pl[ev.p].name : '?';
+  if (ev.t === 'pass') return `${nm} Pass，等大家放完再放`;
+  if (ev.t === 'bust') return `${nm} 把 ${ev.w} 放上${SN[ev.s]}台：${ev.from} → ${ev.to}，爆了！拿走 ${ev.k} 颗，罚 ${ev.k} 分`;
+  return `${nm} 把 ${ev.w} 放上${SN[ev.s]}台：${ev.from} → ${ev.to}`;
+}
+function drawH13() {
+  const S = curS(), g = hg; g.setTransform(hK, 0, 0, hK, 0, 0); g.imageSmoothingEnabled = false;
+  g.fillStyle = '#4a4b53'; g.fillRect(0, 0, HW, 62);
+  for (let x = 4; x < HW; x += 10) { g.fillStyle = '#2f3036'; g.fillRect(x, 0, 3, 60); g.fillStyle = '#6c6d75'; g.fillRect(x, 0, 1, 60); }
+  g.fillStyle = '#2f3036'; g.fillRect(0, 8, HW, 3); g.fillRect(0, 56, HW, 4);
+  for (let y = 62; y < HH; y += 16) for (let x = 0; x < HW; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? '#c9c4c8' : '#c1bcc0'; g.fillRect(x, y, 16, 16); }
+  const now = performance.now(), st = S ? S.st : [[], [], []];
+  for (let s = 0; s < 3; s++) {
+    const cx = 48 + s * 80, tot = H13.sum(st[s]), fl = flash.s === s && now - flash.t < 1000;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(cx - 21, 106, 42, 4);
+    g.fillStyle = '#1b1b20'; g.fillRect(cx - 20, 86, 40, 21); g.fillStyle = fl && Math.floor(now / 100) % 2 ? '#ff8a7a' : SC[s]; g.fillRect(cx - 19, 87, 38, 19);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(cx - 19, 87, 38, 2);
+    label(g, `${tot}/13`, cx, 101, tot >= 10 ? '#ffe08a' : '#fff', 8);
+    st[s].forEach((rk, j) => { const y = 79 - j * 7, w = rk % 10, o = Math.floor(rk / 10);
+      g.fillStyle = '#1b1b20'; g.fillRect(cx - 14, y, 28, 7); g.fillStyle = '#9d9a92'; g.fillRect(cx - 13, y + 1, 26, 5); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(cx - 13, y + 1, 26, 1);
+      if (S && S.pl[o]) { g.fillStyle = S.pl[o].col; g.fillRect(cx - 12, y + 2, 3, 3); }
+      label(g, String(w), cx + 2, y + 6, '#1b1b20', 6); });
+    const mood = !S ? 1 : tot <= 6 ? 1 : tot <= 10 ? 2 : 3;
+    drawCat(g, cx, 79 - st[s].length * 7 + 7, s, fl ? 3 : mood);
+    if (fl) label(g, `爆！−${flash.k}`, cx, 54 - st[s].length * 7 + 7 + (st[s].length > 6 ? 40 : 0), '#ff6b5b', 9);
+  }
+  const pl = S ? S.pl : actors();
+  const n = pl.length;
+  let leaders = [];
+  if (S) { const Rk = H13.ranking(S); if (Rk.some(o => o.pen !== Rk[0].pen)) leaders = Rk.filter(o => o.rank === 1).map(o => o.i); }
+  pl.forEach((p, i) => {
+    const x = Math.round((i + 0.5) * HW / n), y = 152;
+    drawChar(g, x, y, p, tNow / 1000, false, 'd');
+    g.font = '6px system-ui,"PingFang SC",sans-serif'; g.textAlign = 'center';
+    g.fillStyle = 'rgba(20,20,24,.8)'; const nmS = (p.mom ? '✿' : '') + p.name + (p.id === me.id ? '·你' : ''), w = Math.ceil(g.measureText(nmS).width) + 6; g.fillRect(x - w / 2, y + 2, w, 8);
+    g.fillStyle = '#fff'; g.fillText(nmS, x, y + 8);
+    if (S) {
+      // this game's penalty as a little pile of rocks + number; crown on the overall leader(s)
+      const pen = (S.ph === 'gameover' || S.ph === 'end') ? S.hist[S.hist.length - 1][i] : S.pen[i];
+      g.fillStyle = 'rgba(20,20,24,.75)'; g.fillRect(x - 17, y + 11, 34, 9);
+      g.fillStyle = '#9d9a92'; g.fillRect(x - 14, y + 13, 5, 4); g.fillStyle = '#c4c0b8'; g.fillRect(x - 14, y + 13, 5, 1);
+      label(g, `${pen} 块`, x + 3, y + 18, pen ? '#ffb0a8' : '#9be29b', 7);
+      if (leaders.includes(i)) { g.fillStyle = '#2b1d1a'; g.fillRect(x - 13, y - 3, 9, 6); g.fillStyle = '#f2c94c'; g.fillRect(x - 12, y - 1, 7, 3); g.fillRect(x - 12, y - 2, 1, 1); g.fillRect(x - 9, y - 2, 1, 1); g.fillRect(x - 6, y - 2, 1, 1); }
+      if (S.tb === i) { g.fillStyle = '#ffd98a'; g.fillRect(x + 9, y - 8, 3, 3); g.fillRect(x + 10, y - 9, 1, 5); g.fillRect(x + 8, y - 7, 5, 1); }
+      const ty = y - 44;
+      if (S.ph === 'pick') { g.fillStyle = S.rd[i] ? '#2f9e44' : '#5b5c63'; g.fillRect(x - 6, ty, 12, 9); label(g, S.rd[i] ? '✓' : '…', x, ty + 7, '#fff', 7); }
+      else if (S.pk && S.pk[i] && S.ph !== 'end') {
+        const [c, k] = S.pk[i], placed = S.ph === 'result' || (S.ph === 'place' && !S.q.includes(i) && !S.ps.includes(i));
+        const revealAnim = S.ph === 'reveal' ? Math.min(1, (now - revealAt) / 900) : 1;
+        g.globalAlpha = placed ? 0.35 : 1;
+        g.fillStyle = '#1b1b20'; g.fillRect(x - 7, ty - 2, 14, 13);
+        g.fillStyle = k === 3 ? `hsl(${(tNow / 6) % 360},70%,60%)` : SC[k]; g.fillRect(x - 6, ty - 1, 12, 11);
+        if (revealAnim > 0.5) { g.fillStyle = '#e9e6df'; g.fillRect(x - 4, ty + 1, 8, 7); label(g, String(c), x, ty + 7, '#1b1b20', 7); }
+        g.globalAlpha = 1;
+        if (S.ph === 'place' && S.cur === i) { const b = Math.floor(tNow / 200) % 2; g.fillStyle = '#ffd98a'; g.fillRect(x - 3, ty - 8 + b, 6, 2); g.fillRect(x - 1, ty - 6 + b, 2, 2); }
+        if (S.ps.includes(i)) label(g, 'PASS', x, ty - 4, '#ffd98a', 6);
+      }
+    }
+  });
+  if (!S) label(g, G.phase === 'p2go' ? '连线中…' : '看完规则就开始', HW / 2, 40, '#ffe6b0', 8);
+  if (S && S.ph === 'gameover') { g.fillStyle = 'rgba(20,20,24,.82)'; g.fillRect(40, 24, 176, 28); g.fillStyle = '#c9a45a'; g.fillRect(40, 24, 176, 1); g.fillRect(40, 51, 176, 1);
+    label(g, `第 ${S.g} 局结束`, HW / 2, 36, '#ffd98a', 9); label(g, `第 ${S.g + 1} 局马上开始`, HW / 2, 47, '#f2ead8', 7); }
+}
+let revealAt = 0, lastPh = '';
+function h13Frame() {
+  const now = performance.now();
+  if (DS) H13.drive(DS, DD, demoIO, now);
+  const S = curS();
+  if (S) {
+    if (S.ph !== lastPh) { if (S.ph === 'reveal') revealAt = now; lastPh = S.ph; }
+    if (S.ev && S.ev.n !== lastEv) { lastEv = S.ev.n; if (S.ev.t === 'bust') flash = {s: S.ev.s, t: now, k: S.ev.k}; }
+    if (S.r !== ui.r || S.g !== ui.g) { ui.r = S.r; ui.g = S.g; ui.c = -1; ui.k = -1; ui.peekOpen = false; }
+  }
+  drawH13(); h3ui();
+}
+function peekUI(S, mi, box, btn) {
+  if (!S.pl[mi] || !S.pl[mi].mom) return;
+  const used = S.pku ? S.pku[mi] : 0, left = H13.PEEKS - used;
+  const asked = !DS && me.pk2 && me.pk2.g === S.g && me.pk2.r === S.r, got = S.pe && S.pe.g === S.g && S.pe.r === S.r && S.pe.by === mi;
+  if (got) return;
+  if (asked && !got) { const f = document.createElement('div'); f.className = 'note'; f.textContent = '偷看中…'; box.append(f); return; }
+  if (left <= 0) { const f = document.createElement('div'); f.className = 'note'; f.textContent = S.GN > 1 ? '妈咪这局的偷看用完了，下一局再给 1 次' : '妈咪的偷看用完了'; box.append(f); return; }
+  box.append(btn(ui.peekOpen ? '收起偷看' : `妈咪特权：偷看（剩 ${left} 次）`, 'eye', 'peekb'));
+  if (!ui.peekOpen) return;
+  const row = document.createElement('div'); row.className = 'h3row';
+  S.pl.forEach((p, t) => { if (t === mi) return; row.append(btn(S.rd[t] ? `偷看 ${p.name}` : `${p.name}（还没出）`, 'ey' + t, '', !S.rd[t])); });
+  const tip = document.createElement('div'); tip.className = 'note'; tip.textContent = '只能看已经出牌的人，会告诉你他这回合出的筹码颜色。只有你看得到。';
+  box.append(row, tip);
+}
+function h3score(S) {
+  const box = $('#h3s'); if (!S) { box.innerHTML = ''; return; }
+  const done = S.ph === 'gameover' || S.ph === 'end', R = H13.ranking(S), mi = myIdx(S), GN = S.GN;
+  const cell = (i, g) => g < S.hist.length ? S.hist[g][i] : g === S.g - 1 && !done ? S.pen[i] : '';
+  const t = document.createElement('table'), hd = document.createElement('tr');
+  const heads = ['名次', '玩家', ...(GN > 1 ? Array.from({length: GN}, (_, g) => `第${g + 1}局`) : ['罚分']), ...(GN > 1 ? ['总罚分'] : [])];
+  heads.forEach((h, k) => { const th = document.createElement('th'); th.textContent = h; if (GN > 1 && k - 2 === S.g - 1 && !done) th.className = 'now'; hd.append(th); });
+  t.append(hd);
+  R.forEach(o => { const tr = document.createElement('tr'); if (o.i === mi) tr.className = 'me';
+    const td = (txt, cls) => { const d = document.createElement('td'); d.textContent = txt; if (cls) d.className = cls; tr.append(d); };
+    td(`第${o.rank}`, o.rank === 1 ? 'first' : ''); td((S.pl[o.i].mom ? '✿' : '') + S.pl[o.i].name + (o.i === mi ? '（你）' : ''), 'nm');
+    if (GN > 1) { for (let g = 0; g < GN; g++) td(String(cell(o.i, g)), g === S.g - 1 && !done ? 'now' : ''); td(String(o.pen), 'tot'); }
+    else td(String(o.pen), 'tot');
+    t.append(tr); });
+  const note = document.createElement('div'); note.className = 'note';
+  note.textContent = GN > 1 ? '罚分 = 拿走的石头数，越少越好。三局加起来最少的是这一关第一名；同分看最后一局。' : '罚分 = 拿走的石头数，越少越好。';
+  box.replaceChildren(t, note);
+}
+function h3ui() {
+  const S = curS(), mi = myIdx(S);
+  $('#h3t').textContent = DS ? '试玩 · Heavy 13' : '第二关 · Heavy 13';
+  $('#h3r').textContent = S ? (S.GN > 1 ? `第 ${S.g}/${S.GN} 局 · ${Math.min(S.r, S.R)}/${S.R} 回合` : `第 ${Math.min(S.r, S.R)}/${S.R} 回合`) : '';
+  const key = S ? [S.ph, S.g, S.r, S.cur, S.step, S.rd.join(''), ui.c, ui.k, ui.sentR, ui.sentStep, me.demo, S.ev ? S.ev.n : 0, ui.peekOpen, JSON.stringify(S.pe), me.pk2 ? me.pk2.r : 0, (S.pku || []).join(''), S.pen.join(','), S.tot.join(',')].join('|') : 'none' + G.phase + me.demo;
+  if (key === h3Key) return; h3Key = key;
+  h3score(S);
+  const m = $('#h3m'), box = $('#h3c'); box.innerHTML = '';
+  const btn = (txt, data, cls, dis) => { const b = document.createElement('button'); b.textContent = txt; b.dataset.a = data; if (cls) b.className = cls; if (dis) b.disabled = true; return b; };
+  if (!S) { m.textContent = G.phase === 'p2rules' ? '看完规则，按「确定开始」或先试玩' : '等待…'; return; }
+  if (S.ph === 'pick') {
+    const n = S.rd.filter(Boolean).length;
+    if (S.fresh === S.r && S.r > 1) { const f = document.createElement('div'); f.className = 'note'; f.textContent = '第 8 回合：每人换了一套新的石头（0–6）和筹码（红绿蓝彩色各 1 个），秤台上的石头留着'; box.append(f); }
+    if (mi >= 0 && S.pe && S.pe.g === S.g && S.pe.r === S.r && S.pe.by === mi) {
+      const f = document.createElement('div'); f.className = 'peek'; const sw = document.createElement('i'); sw.style.background = S.pe.k < 3 ? SC[S.pe.k] : 'linear-gradient(90deg,#c0473f,#f2c94c,#4f9a5b,#4a6fc4,#8e4ec6)';
+      const t = document.createElement('span'); t.textContent = `偷看结果：${S.pl[S.pe.t].name} 这回合出的是「${CHN[S.pe.k]}」筹码`; f.append(sw, t); box.append(f); }
+    if (mi < 0) { m.textContent = `大家在出牌（${n}/${S.n}）`; }
+    else if (S.rd[mi] || ui.sentR === S.r) m.textContent = `已出牌，等其他人（${n}/${S.n}）…`;
+    else {
+      m.textContent = '选 1 块石头 + 1 个筹码，盖牌出牌';
+      peekUI(S, mi, box, btn);
+      const l1 = document.createElement('div'); l1.className = 'lbl'; l1.textContent = '石头（重量）';
+      const cards = document.createElement('div'); cards.className = 'cards';
+      for (let c = 0; c <= 6; c++) cards.append(btn(String(c), 'c' + c, ui.c === c ? 'on' : '', !H13.hasCard(S, mi, c)));
+      const l2 = document.createElement('div'); l2.className = 'lbl'; l2.textContent = '筹码（决定放哪个台）';
+      const chips = document.createElement('div'); chips.className = 'chipsr';
+      for (let k = 0; k < 4; k++) { const b = btn(`${CHN[k]} ×${S.ch[mi][k]}`, 'k' + k, ui.k === k ? 'on' : '', !S.ch[mi][k]);
+        b.style.background = k < 3 ? SC[k] : 'linear-gradient(90deg,#c0473f,#f2c94c,#4f9a5b,#4a6fc4,#8e4ec6)'; chips.append(b); }
+      box.append(l1, cards, l2, chips, btn('盖牌出牌', 'send', 'main', ui.c < 0 || ui.k < 0));
+    }
+  } else if (S.ph === 'reveal') m.textContent = '开牌！出彩色的先放，然后石头大的先放';
+  else if (S.ph === 'place') {
+    const cur = S.pl[S.cur], last = evText(S, S.ev);
+    if (S.cur === mi && ui.sentStep !== S.step) {
+      m.textContent = (S.step > 1 && last ? last + ' → ' : '') + '轮到你放石头！';
+      const [w, k] = S.pk[mi], prev = s => { const t = H13.sum(S.st[s]), to = t + w; return `${t}→${to}` + (to >= 13 ? `，会爆！拿 ${S.st[s].length} 颗` : ''); };
+      const row = document.createElement('div'); row.className = 'h3row';
+      if (k === 3) for (let s = 0; s < 3; s++) { const b = btn(`放${SN[s]}台\n${prev(s)}`, 'p' + s, 'main'); b.style.background = SC[s]; b.style.whiteSpace = 'pre-line'; row.append(b); }
+      else { const b = btn(`放上${SN[k]}台（${prev(k)}）`, 'p' + k, 'main'); b.style.background = SC[k]; row.append(b); }
+      box.append(row);
+      if (H13.canPass(S, mi)) box.append(btn('Pass（等大家放完再放）', 'pass'));
+    } else m.textContent = (last ? last + ' → ' : '') + `轮到 ${cur ? cur.name : '?'}`;
+  } else if (S.ph === 'result') m.textContent = (evText(S, S.ev) || '') + ' · 这回合结束' + (S.r === 7 && S.R > 7 ? '。下一回合每人换一套新的石头和筹码！' : '');
+  else if (S.ph === 'gameover') {
+    m.textContent = `第 ${S.g} 局结束！马上开始第 ${S.g + 1} 局（秤台清空，石头和筹码重发）`;
+    const R = H13.ranking(S), tb = document.createElement('div'); tb.className = 'note';
+    tb.textContent = R.map(o => `${S.pl[o.i].name}：本局罚 ${S.hist[S.hist.length - 1][o.i]}，累计 ${o.pen}`).join(' ｜ ');
+    box.append(tb);
+  }
+  else if (S.ph === 'end') {
+    if (DS) { const R = H13.ranking(DS), mine = R.find(o => o.i === 0); m.textContent = `试玩结束！你罚了 ${DS.pen[0]} 分，第 ${mine.rank} 名`; box.append(btn('回到规则', 'back', 'main')); }
+    else m.textContent = '游戏结束！';
+  }
+  if (DS && S.ph !== 'end') box.append(btn('结束试玩', 'back'));
+}
+$('#h3c').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a, S = curS(); if (!S) return;
+  if (a[0] === 'c') { ui.c = +a.slice(1); h3Key = ''; }
+  else if (a[0] === 'k') { ui.k = +a.slice(1); h3Key = ''; }
+  else if (a === 'send') sendPick();
+  else if (a === 'eye') { ui.peekOpen = !ui.peekOpen; h3Key = ''; }
+  else if (a.startsWith('ey')) {
+    const t = +a.slice(2), mi = myIdx(S); ui.peekOpen = false; h3Key = '';
+    if (DS) H13.doPeek(DS, DD, mi, t); else { me.pk2 = {g: S.g, r: S.r, t}; presDirty = true; }
+  }
+  else if (a[0] === 'p' && a !== 'pass') sendAct({t: 'place', s: +a.slice(1)});
+  else if (a === 'pass') sendAct({t: 'pass'});
+  else if (a === 'back') endDemo2();
+};
+function showRank2() {
+  const S = HG; if (!S) { $('#home').click(); return; }
+  const box = $('#rkl'); box.innerHTML = ''; $('#rkt').textContent = '第二关成绩';
+  const R = H13.ranking(S);
+  R.forEach(o => box.append(rankRow(`第${o.rank}`, S.pl[o.i], `累计罚 ${o.pen}` + (S.hist.length > 1 ? `（${S.hist.map(h => h[o.i]).join(' / ')}）` : ''))));
+  ls('hb_level2', R.map(o => ({name: S.pl[o.i].name, rank: o.rank, pen: o.pen})));
+  $('#rank').classList.remove('hidden');
+}
+
+/* ---------- input ---------- */
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Enter' && me.scene === 'create') enterGame(); return; }
+  keys[e.code] = true;
+  if (['KeyZ', 'Enter', 'Space', 'KeyE'].includes(e.code)) { if (!e.repeat) aEdge = true; keys.hold = true; e.preventDefault(); }
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; if (['KeyZ', 'Enter', 'Space', 'KeyE'].includes(e.code)) keys.hold = false; });
+const jb = $('#joy'), kn = $('#knob');
+let jid = null;
+function joyMove(e) { const r = jb.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), m = Math.hypot(dx, dy), max = r.width / 2 - 20, k = Math.min(1, max / (m || 1));
+  kn.style.transform = `translate(${dx * k}px,${dy * k}px)`; joy.x = dx * k / max; joy.y = dy * k / max; }
+jb.addEventListener('pointerdown', e => { jid = e.pointerId; jb.setPointerCapture(jid); joyMove(e); });
+jb.addEventListener('pointermove', e => { if (e.pointerId === jid) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== jid) return; jid = null; joy.x = joy.y = 0; kn.style.transform = ''; };
+jb.addEventListener('pointerup', joyEnd); jb.addEventListener('pointercancel', joyEnd);
+$('#abtn').addEventListener('pointerdown', e => { e.preventDefault(); aEdge = true; keys.hold = true; });
+$('#abtn').addEventListener('pointerup', () => { keys.hold = false; });
+$('#dlg').addEventListener('pointerdown', () => { aEdge = true; });
+
+/* ---------- level 3: Count the Rectangles ---------- */
+const RC = {"P":[{"g":[[4,5,4],[4,5,5],[2,2,5]],"t":9,"a":5,"R":[[0,0,0,1],[0,1,0,2],[0,2,1,2],[1,0,1,1],[2,0,2,2]]},{"g":[[1,5,3],[6,3,6],[4,1,3]],"t":9,"a":6,"R":[[0,0,0,2],[0,2,1,2],[0,1,2,1],[1,0,1,1],[1,1,1,2],[1,2,2,2]]},{"g":[[1,3,4,4],[5,5,4,1],[3,5,3,2]],"t":8,"a":7,"R":[[0,0,0,2],[0,2,0,3],[0,1,1,1],[0,2,1,2],[1,0,2,0],[2,0,2,1],[2,1,2,2]]},{"g":[[4,3,3,2],[3,3,3,3],[4,6,0,2],[3,3,1,3]],"t":12,"a":8,"R":[[0,0,0,3],[0,1,1,2],[0,1,2,1],[1,0,1,3],[1,1,2,2],[1,1,3,1],[1,2,3,3],[2,0,2,3]]},{"g":[[6,6,0,5],[null,6,4,1],[null,null,2,0],[0,1,6,1]],"t":12,"a":9,"R":[[0,0,0,1],[0,0,0,2],[0,1,1,1],[0,1,2,1],[0,2,2,3],[0,2,3,2],[1,0,2,2],[1,1,2,2],[1,2,3,2]]},{"g":[[5,3,null,"X"],[4,6,6,6],[3,6,3,2],[null,1,3,4]],"t":12,"a":10,"R":[[0,0,2,0],[0,0,3,0],[0,2,3,2],[1,1,1,2],[1,2,1,3],[1,1,2,1],[1,2,3,2],[1,3,3,3],[2,0,2,2],[2,2,3,3]]},{"g":[[null,5,1,7,6],[6,6,1,4,6],[2,null,5,1,7],["X",7,6,7,1]],"t":13,"a":13,"R":[[0,0,0,3],[0,1,0,3],[0,3,0,4],[0,1,1,2],[0,2,1,3],[0,2,3,2],[1,0,1,2],[1,4,2,4],[1,1,3,1],[2,1,2,4],[2,2,2,4],[3,1,3,2],[3,2,3,3]]},{"g":[[1,4,3,0,2],[null,3,5,2,-2],[6,-1,3,6,-1],[-1,-2,6,"X",5]],"t":8,"a":15,"R":[[0,0,0,2],[0,0,0,3],[0,0,1,1],[0,2,1,2],[0,3,2,3],[1,0,1,2],[1,0,1,4],[1,1,1,2],[1,1,1,4],[1,0,2,1],[1,2,2,2],[1,3,2,3],[2,0,2,2],[2,1,2,3],[2,2,2,4]]},{"g":[[0,4,"X",0,4],[5,null,null,-3,-1],[-4,4,4,null,4],[1,2,6,6,-2]],"t":4,"a":18,"R":[[0,0,0,1],[0,1,0,1],[0,3,0,4],[0,4,0,4],[0,1,1,1],[0,3,2,4],[1,1,2,1],[1,2,2,2],[1,2,2,4],[1,3,3,4],[2,0,2,2],[2,0,2,3],[2,1,2,1],[2,2,2,2],[2,2,2,3],[2,3,2,4],[2,4,2,4],[3,3,3,4]]},{"g":[[0,null,-2,5,"X"],[-4,0,-1,null,5],[-1,null,-4,5,0],[0,-2,1,5,3],[-2,0,4,null,-2]],"t":0,"a":21,"R":[[0,0,0,0],[0,0,0,1],[0,1,0,1],[0,1,1,1],[0,1,2,1],[1,0,1,4],[1,1,1,1],[1,3,1,3],[1,0,2,4],[1,1,2,1],[1,1,2,3],[1,2,2,3],[1,2,4,2],[2,0,2,3],[2,0,2,4],[2,1,2,1],[2,4,2,4],[3,0,3,0],[4,0,4,4],[4,1,4,1],[4,3,4,3]]}],"DS":[{"g":[[1,4,1],[4,2,1]],"t":5,"a":3,"R":[[0,0,0,1],[0,1,0,2],[0,0,1,0]]},{"g":[[0,4,2],[null,3,0],[1,4,null]],"t":7,"a":4,"R":[[0,0,1,1],[0,1,1,1],[1,1,2,1],[1,1,2,2]]},{"g":[["X",4,2],[5,-2,4],[2,3,1]],"t":5,"a":4,"R":[[0,1,2,1],[1,0,1,0],[1,2,2,2],[2,0,2,1]]}]};
+const SQ = {x: 312, y: 236};
+const rc = $('#rc'), rg = rc.getContext('2d');
+let CS = null, cbots = {}, cEndAt = 0;          // networked race state (host drives)
+let R3D = null;                                   // practice puzzle state
+let r3 = {ans: '', lock: 0, msg: '', claimed: -1, showAt: 0, lastKey: '', hintRect: null, hintUntil: 0, hints: +(ss('hb_r3h') || 0)};
+let zoomT = -1e9;
+const EX_TIPS = ['例子 1/3：单独一格也算一个长方形', '例子 2/3：空白格当 0 来算', '例子 3/3：黑色挖空格不能包进去，负数要减掉'];
+const r3Puzzle = () => R3D ? RC.DS[R3D.k] : CS && CS.i < RC.P.length ? RC.P[CS.i] : null;
+
+function drawSquare(g, x, y, size, ang, glow) {
+  const half = size / 2, ca = Math.cos(-ang), sa = Math.sin(-ang), lim = Math.ceil(half * 1.5);
+  for (let py = -lim; py <= lim; py++) for (let px = -lim; px <= lim; px++) {
+    const u = px * ca - py * sa, v = px * sa + py * ca;
+    if (Math.abs(u) > half || Math.abs(v) > half) continue;
+    const edge = Math.abs(u) > half - 1.4 || Math.abs(v) > half - 1.4, mid = Math.abs(u) < 0.6 || Math.abs(v) < 0.6;
+    g.fillStyle = edge ? '#8a6d36' : mid ? '#c9a45a' : glow ? '#fff1c4' : '#ffe08a';
+    g.fillRect(Math.round(x + px), Math.round(y + py), 1, 1);
+  }
+}
+function drawSquareProp(g) {
+  const bob = Math.round(Math.sin(tNow / 500) * 1.5), awake = G.phase === 'p2done';
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(SQ.x - 7, SQ.y - 1, 14, 3);
+  g.fillStyle = '#5b5c63'; g.fillRect(SQ.x - 5, SQ.y - 4, 10, 4); g.fillStyle = '#6c6d75'; g.fillRect(SQ.x - 5, SQ.y - 4, 10, 1);
+  drawSquare(g, SQ.x, SQ.y - 16 + bob, 13, tNow / (awake ? 900 : 2600), awake && Math.floor(tNow / 400) % 2);
+}
+function drawZoom(g, cx, cy) {
+  const p = (performance.now() - zoomT) / 1400; if (p < 0 || p > 1) return;
+  const e = p * p, size = 13 + e * 520, x = SQ.x - cx, y = SQ.y - 16 - cy;
+  g.save(); g.setTransform(K, 0, 0, K, 0, 0); g.translate(x, y); g.rotate(tNow / 300 + p * 6);
+  g.fillStyle = '#ffe08a'; g.fillRect(-size / 2, -size / 2, size, size);
+  g.strokeStyle = '#8a6d36'; g.lineWidth = Math.max(1, size / 14);
+  g.strokeRect(-size / 2, -size / 2, size, size); g.beginPath(); g.moveTo(0, -size / 2); g.lineTo(0, size / 2); g.moveTo(-size / 2, 0); g.lineTo(size / 2, 0); g.stroke();
+  g.restore();
+  if (p > 0.8) { g.fillStyle = `rgba(255,248,225,${(p - 0.8) * 5})`; g.fillRect(0, 0, W, H); }
+}
+function squareZoom() { closeDlg(); busyFx = true; zoomT = performance.now(); setTimeout(() => { if (G.phase === 'p3rules' || G.phase === 'p3go') fade(openR3, '#fff8e1', 0, 520); else busyFx = false; }, 1400); }
+function openR3() {
+  me.scene = 'r3'; presDirty = true; closeDlg(); busyFx = false; zoomT = -1e9;
+  $('#game').classList.add('hidden'); $('#r3').classList.remove('hidden'); r3.lastKey = ''; sizeR3();
+  if (G.phase === 'p3done') showRank3();
+}
+function sizeR3() {
+  const P = r3Puzzle() || RC.P[0], rows = P.g.length, cols = P.g[0].length, box = $('#r3b');
+  const wmax = Math.min((box.clientWidth || 360) - 104, 400), hmax = Math.max(160, (box.clientHeight || 260) - 12);
+  const cellS = Math.floor(Math.min((wmax - 8) / cols, (hmax - 8) / rows, 78));
+  const w = cellS * cols + 8, h = cellS * rows + 8, d = devicePixelRatio || 1;
+  rc.style.width = w + 'px'; rc.style.height = h + 'px'; rc.width = Math.round(w * d); rc.height = Math.round(h * d); r3.cell = cellS;
+}
+addEventListener('resize', () => { if (me.scene === 'r3') sizeR3(); });
+function drawR3() {
+  const P = r3Puzzle(), g = rg, d = devicePixelRatio || 1; g.setTransform(d, 0, 0, d, 0, 0);
+  const cw = rc.width / d, chh = rc.height / d; g.clearRect(0, 0, cw, chh);
+  if (!P) return;
+  const s = r3.cell, ox = 4, oy = 4, rows = P.g.length, cols = P.g[0].length;
+  if (s * cols + 8 !== Math.round(cw) || s * rows + 8 !== Math.round(chh)) { sizeR3(); return drawR3(); }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const v = P.g[r][c], x = ox + c * s, y = oy + r * s;
+    if (v === 'X') { g.fillStyle = '#26272e'; g.fillRect(x + 2, y + 2, s - 4, s - 4); g.strokeStyle = '#3c3d45'; g.lineWidth = 2;
+      for (let k = -s; k < s; k += 8) { g.beginPath(); g.moveTo(x + 2 + Math.max(0, k), y + 2 + Math.max(0, -k)); g.lineTo(x + s - 2 + Math.min(0, k), y + s - 2 - Math.max(0, k)); g.stroke(); } continue; }
+    g.fillStyle = v === null ? '#d9d5cc' : '#efebe3'; g.fillRect(x + 2, y + 2, s - 4, s - 4);
+    g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x + 2, y + s - 6, s - 4, 4);
+    if (v !== null) { g.fillStyle = v < 0 ? '#b3261e' : '#2a2a30'; g.font = `800 ${Math.round(s * .46)}px ui-monospace,Menlo,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(v), x + s / 2, y + s / 2 + 1); }
+  }
+  const showing = R3D ? R3D.show : CS && CS.ph === 'show';
+  const hl = (rr, col, fill) => { const [r0, c0, r1, c1] = rr, x = ox + c0 * s + 3, y = oy + r0 * s + 3, w = (c1 - c0 + 1) * s - 6, h = (r1 - r0 + 1) * s - 6;
+    g.fillStyle = fill; g.fillRect(x, y, w, h); g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(x, y, w, h); };
+  if (showing) {
+    const k = Math.floor((performance.now() - r3.showAt - 600) / 650);
+    if (k >= 0) { const i = Math.min(k, P.R.length - 1); hl(P.R[i], '#d9463b', 'rgba(217,70,59,.18)'); r3.showN = Math.min(k + 1, P.R.length); }
+    else r3.showN = 0;
+  } else if (r3.hintRect && performance.now() < r3.hintUntil) hl(r3.hintRect, '#e54899', 'rgba(229,72,153,.2)');
+}
+const r3Locked = () => performance.now() < r3.lock;
+function r3Press(k) {
+  const P = r3Puzzle(); if (!P) return;
+  const open = R3D ? !R3D.show : CS && CS.ph === 'q' && Date.now() >= CS.st && r3.claimed !== CS.i;
+  if (!open || r3Locked()) return;
+  if (k === 'del') r3.ans = r3.ans.slice(0, -1);
+  else if (k === 'ok') {
+    if (!r3.ans) return;
+    if (+r3.ans === P.a) {
+      if (R3D) { R3D.show = true; r3.showAt = performance.now(); r3.msg = `答对了！一共 ${P.a} 个，看它们一个一个亮出来`; }
+      else { r3.claimed = CS.i; me.c3 = {i: CS.i, ms: Date.now() - CS.st}; presDirty = true; r3.msg = '答对了！等裁判确认…'; }
+    } else { r3.lock = performance.now() + 5000; r3.msg = `${r3.ans} 不对，5 秒后再试`; $('#r3d').animate([{transform: 'translateX(-6px)'}, {transform: 'translateX(6px)'}, {transform: 'none'}], {duration: 240}); }
+    r3.ans = '';
+  } else if (r3.ans.length < 3) r3.ans += k;
+  r3.lastKey = '';
+}
+$('#r3k').onclick = e => { const b = e.target.closest('button'); if (b) r3Press(b.dataset.k); };
+addEventListener('keydown', e => { if (me.scene !== 'r3' || e.target.tagName === 'INPUT') return; if (/^[0-9]$/.test(e.key)) r3Press(e.key); if (e.key === 'Backspace') r3Press('del'); if (e.key === 'Enter') r3Press('ok'); });
+$('#r3hint').onclick = () => {
+  const P = r3Puzzle(); if (!P || R3D || !me.mom || r3.hints >= 2 || !CS || CS.ph !== 'q') return;
+  r3.hints++; ss('hb_r3h', r3.hints); r3.hintRect = P.R[Math.floor(Math.random() * P.R.length)]; r3.hintUntil = performance.now() + 5000; r3.lastKey = '';
+};
+$('#r3x').onclick = () => { if (R3D && R3D.show && (r3.showN || 0) >= RC.DS[R3D.k].a && R3D.k < RC.DS.length - 1) demoEx(R3D.k + 1); else endDemo3(); };
+function startDemo3() { me.demo = 'p3'; presDirty = true; demoEx(0); }
+function demoEx(k) { R3D = {k, show: false}; r3.ans = ''; r3.msg = EX_TIPS[k] + '（不计时，答错一样要等 5 秒）'; r3.lock = 0; r3.lastKey = ''; sizeR3(); }
+function endDemo3() { R3D = null; me.demo = ''; presDirty = true; r3.ans = ''; r3.msg = ''; r3.lock = 0; r3.lastKey = ''; sizeR3(); }
+
+/* host: drive the race */
+function c3Tick() {
+  const now = Date.now(), C = CS; let ch = false;
+  if (C.ph === 'q') {
+    if (now >= C.st) {
+      C.pl.forEach((q, pi) => {
+        if (C.win[C.i]) return;
+        let claim = null;
+        if (q.ai) { const k = q.id + ':' + C.i; if (!cbots[k]) cbots[k] = C.st + 12000 + C.i * 6000 + Math.random() * 40000; if (now > cbots[k]) claim = {ms: Math.round(cbots[k] - C.st)}; }
+        else { const p = pById(q.id); if (p && p.c3 && p.c3.i === C.i && p.c3.ms >= 0) claim = {ms: p.c3.ms}; }
+        if (claim) { C.win[C.i] = {p: pi, ms: claim.ms}; ch = true; }
+      });
+      if (!C.win[C.i] && now > C.dl) { C.win[C.i] = {p: -1, ms: 0}; ch = true; }
+      if (C.win[C.i]) { C.ph = 'show'; C.su = now + 2600 + RC.P[C.i].R.length * 650 + 2000; }
+    }
+  } else if (C.ph === 'show' && now > C.su) {
+    C.i++; ch = true;
+    if (C.i >= RC.P.length) C.ph = 'end'; else { C.ph = 'q'; C.st = now + 3500; C.dl = C.st + 180000; }
+  }
+  if (ch) { C.cv++; presDirty = true; }
+}
+function r3Ranking(C) {
+  const n = C.pl.length, wins = Array(n).fill(0), t = Array(n).fill(0);
+  C.win.forEach(w => { if (w && w.p >= 0) { wins[w.p]++; t[w.p] += w.ms; } });
+  const idx = [...Array(n).keys()].sort((a, b) => wins[b] - wins[a] || t[a] - t[b]);
+  let rank = 0, prev = null;
+  return idx.map((i, k) => { const key = wins[i] + ':' + (wins[i] ? t[i] : 0); if (key !== prev) rank = k + 1; prev = key; return {i, rank, wins: wins[i], ms: t[i]}; });
+}
+
+/* client: screen */
+let lastCph = '', lastCi = -1;
+function r3Frame() {
+  const C = CS, P = r3Puzzle();
+  if (C && (C.ph !== lastCph || C.i !== lastCi)) {
+    if (C.ph === 'show') { r3.showAt = performance.now(); const w = C.win[C.i]; r3.msg = w && w.p >= 0 ? `${C.pl[w.p].name} 抢下这题！用时 ${fmt(w.ms)}` : '时间到，没人答对'; }
+    if (C.ph === 'q') { r3.ans = ''; r3.lock = 0; r3.claimed = -1; r3.msg = ''; r3.hintRect = null; me.c3 = null; presDirty = true; sizeR3(); }
+    lastCph = C.ph; lastCi = C.i; r3.lastKey = '';
+  }
+  drawR3();
+  $('#r3t').textContent = R3D ? '例子 · 数方格' : '第三关 · 数方格';
+  { const gn = P ? String(P.t) : '—'; if ($('#r3gn').textContent !== gn) { $('#r3gn').textContent = gn; if (P) $('#r3g').animate([{transform: 'scale(1.25)'}, {transform: 'none'}], {duration: 400, easing: 'ease-out'}); }
+  }
+  let tm = '';
+  if (R3D) tm = '不计时';
+  else if (C && C.ph === 'q') { const now = Date.now(); tm = now < C.st ? `${Math.ceil((C.st - now) / 1000)}…` : fmt(Math.max(0, C.dl - now)); }
+  $('#r3tm').textContent = tm;
+  const locked = r3Locked();
+  const key = [R3D ? 'd' + R3D.k + R3D.show : '', C ? C.ph + C.i + C.cv + (Date.now() < C.st ? 'wait' : '') : 'none', r3.ans, r3.msg, locked, r3.showN, me.demo, G.phase, r3.hints, r3.hintRect && performance.now() < r3.hintUntil].join('|');
+  if (key === r3.lastKey) return; r3.lastKey = key;
+  $('#r3i').innerHTML = '';
+  if (P) $('#r3i').textContent = (R3D ? `例子 ${R3D.k + 1}/${RC.DS.length}：` : `第 ${C.i + 1}/${RC.P.length} 题：`) + '总和等于「目标和」的长方形有几个？';
+  else $('#r3i').textContent = G.phase === 'p3rules' ? '看完规则就开始' : C && C.ph === 'end' ? '十题都答完了！' : '连线中…';
+  const showing = R3D ? R3D.show : C && C.ph === 'show';
+  let msg = r3.msg;
+  if (showing && P) msg = (r3.msg ? r3.msg + ' · ' : '') + `答案 ${P.a} 个（${r3.showN || 0}/${P.a}）`;
+  else if (C && C.ph === 'q' && Date.now() < C.st && !R3D) msg = '准备…';
+  $('#r3m').textContent = msg || (P ? '数好了就输入总数，按「确定」' : '');
+  $('#r3d').textContent = locked ? `等 ${Math.ceil((r3.lock - performance.now()) / 1000)} 秒` : (r3.ans || '—');
+  $('#r3k').classList.toggle('dim', locked || showing || (!R3D && (!C || C.ph !== 'q' || r3.claimed === C.i)));
+  $('#r3hint').classList.toggle('hidden', !me.mom || !!R3D || !C || C.ph !== 'q');
+  $('#r3hint').textContent = `妈咪提示：亮出 1 个（剩 ${2 - r3.hints}）`; $('#r3hint').disabled = r3.hints >= 2;
+  $('#r3x').classList.toggle('hidden', !R3D);
+  $('#r3x').textContent = '结束试玩';
+  const pl = C ? C.pl : actors().slice(0, 4), box = $('#r3p'); box.innerHTML = '';
+  const R = C ? r3Ranking(C) : null;
+  pl.forEach((p, i) => { const d = document.createElement('div'); d.className = 'mini';
+    const cv = charIcon(p, 56);
+    const t = document.createElement('div'); const nm = document.createElement('div'); nm.textContent = (p.mom ? '✿' : '') + p.name + (p.id === me.id ? ' ·你' : '');
+    const s = document.createElement('div'); s.className = 's';
+    const wins = R ? R.find(o => o.i === i).wins : 0;
+    s.textContent = C ? '★'.repeat(wins) + (wins ? '' : '还没抢到') : (p.demo === 'p3' ? '试玩中…' : p.ack === 'p3' ? '准备好了' : '看规则…');
+    t.append(nm, s); d.append(cv, t); box.append(d); });
+  if (R3D && R3D.show && (r3.showN || 0) >= RC.DS[R3D.k].a) $('#r3x').textContent = R3D.k < RC.DS.length - 1 ? '下一题例子 →' : '例子做完了，回到规则';
+}
+function showRank3() {
+  const C = CS; if (!C) { $('#home').click(); return; }
+  const box = $('#rkl'); box.innerHTML = ''; $('#rkt').textContent = '第三关成绩';
+  const R = r3Ranking(C);
+  R.forEach(o => box.append(rankRow(`第${o.rank}`, C.pl[o.i], o.wins ? `抢下 ${o.wins} 题 · ${fmt(o.ms)}` : '抢下 0 题')));
+  ls('hb_level3', R.map(o => ({name: C.pl[o.i].name, rank: o.rank, wins: o.wins, ms: o.ms})));
+  $('#rank').classList.remove('hidden');
+}
+
+/* ---------- red packet wall ---------- */
+// 20 packets, RM1,936 in total. Edit this list to change the amounts (keep 20 entries).
+const AMOUNTS = [250, 168, 128, 128, 98, 98, 98, 88, 88, 88, 88, 88, 66, 66, 66, 66, 66, 66, 66, 66];
+const QUOTA = [6, 4, 2], MOM_BONUS = 3;
+const wc = $('#wc'), wg = wc.getContext('2d'), WCW = 256, WCH = 176;
+let WS = null, wK = 4, wLast = 0, wPop = {s: -1, t: -1e9};
+const WSL = i => ({x: 22 + (i % 5) * 44, y: 16 + Math.floor(i / 5) * 38});
+
+function overallRanking(ps) {
+  const n = ps.length, ids = ps.map(p => p.id);
+  const r1 = {}, r2 = {}, r3 = {};
+  ps.filter(p => p.res1).sort((a, b) => a.res1.ms - b.res1.ms).forEach((p, k) => { r1[p.id] = k + 1; });
+  if (HG) H13.ranking(HG).forEach(o => { const id = HG.pl[o.i].id; if (ids.includes(id)) r2[id] = o.rank; });
+  if (CS) r3Ranking(CS).forEach(o => { const id = CS.pl[o.i].id; if (ids.includes(id)) r3[id] = o.rank; });
+  const row = ps.map(p => ({id: p.id, l1: r1[p.id] || n, l2: r2[p.id] || n, l3: r3[p.id] || n, joined: p.joined || 0}));
+  row.forEach(r => { r.sum = r.l1 + r.l2 + r.l3; });
+  row.sort((a, b) => a.sum - b.sum || a.l3 - b.l3 || a.l2 - b.l2 || a.l1 - b.l1 || a.joined - b.joined);
+  return row;
+}
+function buildWall(ps) {
+  const ranked = overallRanking(ps);
+  const pl = ranked.map(r => { const p = ps.find(q => q.id === r.id); return {id: p.id, name: p.name, col: p.col, deco: p.deco, mom: !!p.mom, ai: !!p.bot}; });
+  const quota = pl.map((p, i) => (QUOTA[i] || 0) + (p.mom ? MOM_BONUS : 0));
+  const q = [], left = quota.slice();
+  while (left.some(x => x > 0)) left.forEach((x, i) => { if (x > 0) { q.push(i); left[i]--; } });
+  const amt = AMOUNTS.slice();
+  for (let i = amt.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [amt[i], amt[j]] = [amt[j], amt[i]]; }
+  return {wv: Date.now(), ph: 'rank', until: Date.now() + 5000, pl, rk: ranked.map(r => [r.l1, r.l2, r.l3, r.sum]), quota, q, k: 0, amt, own: Array(amt.length).fill(-1), last: null};
+}
+let wbot = 0, wMiss = {};
+function wallTick() {
+  const W = WS, now = Date.now(); let ch = false;
+  if (W.ph === 'rank' && now > W.until) { W.ph = W.q.length ? 'pick' : 'done'; ch = true; wbot = performance.now(); }
+  if (W.ph === 'pick') {
+    const i = W.q[W.k], who = W.pl[i]; let slot = -1;
+    const free = W.own.map((o, s) => o < 0 ? s : -1).filter(s => s >= 0);
+    if (who.ai) { if (performance.now() - wbot > 1400) slot = free[Math.floor(Math.random() * free.length)]; }
+    else {
+      const p = pById(who.id);
+      if (p && p.p4 && p.p4.k === W.k && W.own[p.p4.s] === -1) slot = p.p4.s;
+      if (isLive(p)) delete wMiss[who.id];
+      else if (slot < 0) { wMiss[who.id] = wMiss[who.id] || performance.now(); if (performance.now() - wMiss[who.id] > 30000) slot = free[Math.floor(Math.random() * free.length)]; }
+    }
+    if (slot >= 0) {
+      W.own[slot] = i; W.last = {s: slot, p: i, n: (W.last ? W.last.n : 0) + 1}; W.k++; wbot = performance.now(); ch = true;
+      if (W.k >= W.q.length) W.ph = 'done';
+    }
+  }
+  if (ch) { W.wv++; presDirty = true; }
+}
+function openWall() {
+  me.scene = 'wall'; presDirty = true; closeDlg(); busyFx = false;
+  for (const id of ['#game', '#pz', '#h3', '#r3', '#rank']) $(id).classList.add('hidden');
+  $('#wl').classList.remove('hidden'); sizeWall(); wKey = ''; wLast = WS && WS.last ? WS.last.n : 0;
+}
+function sizeWall() { const w = wc.clientWidth || 256; wK = Math.max(3, Math.min(5, Math.round(w * (devicePixelRatio || 1) / WCW))); wc.width = WCW * wK; wc.height = WCH * wK; }
+addEventListener('resize', () => { if (me.scene === 'wall') sizeWall(); });
+function drawWall() {
+  const g = wg, W = WS, now = performance.now(); g.setTransform(wK, 0, 0, wK, 0, 0); g.imageSmoothingEnabled = false;
+  g.fillStyle = '#7a1f1a'; g.fillRect(0, 0, WCW, WCH);
+  for (let y = 0; y < WCH; y += 8) for (let x = (y / 8) % 2 ? 0 : 8; x < WCW; x += 16) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, y, 8, 8); }
+  g.fillStyle = '#c9a45a'; g.fillRect(0, 0, WCW, 3); g.fillRect(0, WCH - 3, WCW, 3); g.fillRect(0, 0, 3, WCH); g.fillRect(WCW - 3, 0, 3, WCH);
+  g.fillStyle = '#8a6d36'; g.fillRect(3, 3, WCW - 6, 1); g.fillRect(3, WCH - 4, WCW - 6, 1);
+  const n = AMOUNTS.length;
+  for (let s = 0; s < n; s++) {
+    const {x, y} = WSL(s), o = W ? W.own[s] : -1, a = W ? W.amt[s] : 0, done = W && W.ph === 'done';
+    const pop = wPop.s === s ? Math.max(0, 1 - (now - wPop.t) / 700) : 0, lift = Math.round(pop * 4);
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 2, y + 32, 30, 2);
+    g.fillStyle = '#c9a45a'; g.fillRect(x + 16, y - 4, 2, 4);
+    if (o < 0 && !done) {
+      const hover = W && W.ph === 'pick' && W.pl[W.q[W.k]] && W.pl[W.q[W.k]].id === me.id;
+      g.fillStyle = '#1b1b20'; g.fillRect(x, y - lift, 34, 32);
+      g.fillStyle = hover && Math.floor(tNow / 400) % 2 ? '#f0574a' : '#d9463b'; g.fillRect(x + 1, y + 1 - lift, 32, 30);
+      g.fillStyle = '#a92d24'; g.fillRect(x + 1, y + 1 - lift, 32, 9); g.fillStyle = '#8c241d'; g.fillRect(x + 1, y + 10 - lift, 32, 1);
+      g.fillStyle = '#f2c94c'; g.fillRect(x + 12, y + 13 - lift, 10, 10); g.fillStyle = '#d9a43a'; g.fillRect(x + 13, y + 14 - lift, 8, 8);
+      label(g, '福', x + 17, y + 21 - lift, '#8c241d', 7);
+      label(g, String(s + 1), x + 29, y + 29 - lift, 'rgba(255,230,180,.7)', 5);
+    } else {
+      const big = a === Math.max(...AMOUNTS), mine = o >= 0 && W.pl[o] && W.pl[o].id === me.id;
+      g.globalAlpha = o < 0 ? 0.45 : 1;
+      g.fillStyle = '#1b1b20'; g.fillRect(x, y - lift, 34, 32);
+      g.fillStyle = big ? '#ffd98a' : '#f6ead2'; g.fillRect(x + 1, y + 1 - lift, 32, 30);
+      if (o >= 0) { g.fillStyle = W.pl[o].col; g.fillRect(x + 1, y + 25 - lift, 32, 6); }
+      label(g, 'RM', x + 17, y + 10 - lift, '#8c241d', 5);
+      label(g, String(a), x + 17, y + 21 - lift, big ? '#b3261e' : '#2a2a30', 9);
+      g.globalAlpha = 1;
+      if (o >= 0) label(g, W.pl[o].name.slice(0, 3), x + 17, y + 30 - lift, '#fff', 5);
+      if (big && o >= 0) for (let k = 0; k < 4; k++) { const t = (tNow / 300 + k * 1.6) % 6.28; g.fillStyle = '#fff6c4'; g.fillRect(Math.round(x + 17 + Math.cos(t) * 20), Math.round(y + 15 + Math.sin(t) * 18), 1, 1); }
+      if (mine && pop > 0) label(g, '+' + a, x + 17, y - 4 - Math.round((1 - pop) * 8), '#ffe08a', 7);
+    }
+  }
+  if (!W) label(g, '连线中…', WCW / 2, WCH / 2, '#ffe6b0', 9);
+}
+wc.addEventListener('pointerup', e => {
+  const W = WS; if (!W || W.ph !== 'pick') return;
+  const i = W.q[W.k]; if (!W.pl[i] || W.pl[i].id !== me.id) return;
+  const r = wc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * WCW, y = (e.clientY - r.top) / r.height * WCH;
+  for (let s = 0; s < AMOUNTS.length; s++) { const p = WSL(s); if (x >= p.x && x < p.x + 34 && y >= p.y && y < p.y + 32 && W.own[s] < 0) { me.p4 = {k: W.k, s}; presDirty = true; wKey = ''; return; } }
+});
+const wTotals = W => W.pl.map((p, i) => W.own.reduce((t, o, s) => t + (o === i ? W.amt[s] : 0), 0));
+let wKey = '';
+function wallFrame() {
+  const W = WS, now = performance.now();
+  if (W && W.last && W.last.n !== wLast) { wLast = W.last.n; wPop = {s: W.last.s, t: now}; }
+  drawWall();
+  const left = W ? Math.max(0, Math.ceil((W.until - Date.now()) / 1000)) : 0;
+  $('#wlr').textContent = W && W.ph === 'pick' ? `第 ${W.k + 1}/${W.q.length} 个` : W && W.ph === 'done' ? '挑完了' : '';
+  const key = W ? [W.ph, W.k, W.wv, left, me.p4 ? me.p4.k : -1].join('|') : 'none';
+  if (key === wKey) return; wKey = key;
+  const m = $('#wlm'), box = $('#wlp'), ov = $('#wlo'); box.innerHTML = '';
+  if (!W) { m.textContent = '等待…'; ov.classList.add('hidden'); return; }
+  const tot = wTotals(W), got = W.pl.map((p, i) => W.own.filter(o => o === i).length);
+  if (W.ph === 'rank') {
+    m.textContent = `看看总排名！${left} 秒后开始挑红包`;
+    ov.classList.remove('hidden'); $('#wlot').textContent = '总排名';
+    const list = $('#wlol'); list.innerHTML = '';
+    const rows = W.pl.map((p, i) => { const [a, b, c, s] = W.rk[i]; return {p, l: [a, b, c], info: ['', '', ''], sum: s, pos: i + 1}; });
+    list.append(standingsTable(rows, {head: '挑红包', cell: (r, i) => [`${W.quota[i]} 个`, r.p.mom && MOM_BONUS ? `含妈咪+${MOM_BONUS}` : '']}));
+    $('#wlob').classList.add('hidden'); $('#wloc').classList.add('hidden');
+  } else if (W.ph === 'pick') {
+    ov.classList.add('hidden');
+    const who = W.pl[W.q[W.k]], mine = who.id === me.id;
+    const last = W.last ? `${W.pl[W.last.p].name} 挑到 RM${W.amt[W.last.s]}${W.amt[W.last.s] === Math.max(...AMOUNTS) ? '，是大奖！' : ''} → ` : '';
+    m.textContent = last + (mine ? (me.p4 && me.p4.k === W.k ? '开红包中…' : '轮到你！点一个红包') : `轮到 ${who.name} 挑`);
+  } else {
+    m.textContent = '红包全部挑完！灰色的是没被挑走的。';
+    ov.classList.remove('hidden'); $('#wlot').textContent = '红包结果';
+    const list = $('#wlol'); list.innerHTML = '';
+    W.pl.map((p, i) => i).sort((a, b) => tot[b] - tot[a]).forEach(i => { const amts = W.own.map((o, s) => o === i ? W.amt[s] : null).filter(v => v !== null);
+      list.append(rankRow(`RM${tot[i]}`, W.pl[i], amts.length ? amts.join(' + ') : '没有红包')); });
+    const left2 = W.own.map((o, s) => o < 0 ? W.amt[s] : null).filter(v => v !== null);
+    const note = document.createElement('div'); note.className = 'note'; note.textContent = `发出 RM${tot.reduce((a, b) => a + b, 0)} · 没被挑走 ${left2.length} 个，共 RM${left2.reduce((a, b) => a + b, 0)}`; list.append(note);
+    $('#wlob').classList.remove('hidden'); $('#wloc').classList.remove('hidden');
+    ls('hb_wall', {at: new Date().toLocaleString(), res: W.pl.map((p, i) => ({name: p.name, total: tot[i], amts: W.own.map((o, s) => o === i ? W.amt[s] : null).filter(v => v !== null)}))});
+  }
+  W.pl.forEach((p, i) => { const d = document.createElement('div'); d.className = 'mini' + (W.ph === 'pick' && W.q[W.k] === i ? ' ok' : '');
+    const cv = charIcon(p, 56);
+    const t = document.createElement('div'), nm = document.createElement('div'), s = document.createElement('div'); s.className = 's';
+    nm.textContent = (p.mom ? '✿' : '') + p.name + (p.id === me.id ? ' ·你' : '');
+    s.textContent = `${got[i]}/${W.quota[i]} 个 · RM${tot[i]}`;
+    t.append(nm, s); d.append(cv, t); box.append(d); });
+}
+$('#wloc').onclick = () => {
+  const W = WS; if (!W) return; const tot = wTotals(W);
+  const txt = '新年红包结果\n' + W.pl.map((p, i) => `${p.name}：RM${tot[i]}（${W.own.map((o, s) => o === i ? W.amt[s] : null).filter(v => v !== null).join(' + ') || '无'}）`).join('\n');
+  navigator.clipboard.writeText(txt).then(() => { $('#wloc').textContent = '已复制'; }, () => { $('#wloc').textContent = '复制不了，请截图'; });
+};
+$('#wlob').onclick = () => fade(() => { $('#wl').classList.add('hidden'); $('#game').classList.remove('hidden'); me.x = 160; me.y = 186; me.f = 'u'; me.scene = 'world'; presDirty = true; resize(); snapCam(); });
+
+/* ---------- overall standings (all three levels) ---------- */
+const PHASES = ['lobby', 'walkin', 'house', 'p1rules', 'p1go', 'p1done', 'p2rules', 'p2go', 'p2done', 'p3rules', 'p3go', 'p3done', 'wall'];
+const past = ph => PHASES.indexOf(G.phase) >= PHASES.indexOf(ph);
+function standings() {
+  const ps = actors().slice(0, 8), n = ps.length, ids = ps.map(p => p.id);
+  const lv = [{}, {}, {}], info = [{}, {}, {}];
+  if (past('p1done')) { const fin = ps.filter(p => p.res1).sort((a, b) => a.res1.ms - b.res1.ms); let rk = 0, prev = null;
+    fin.forEach((p, k) => { if (p.res1.ms !== prev) rk = k + 1; prev = p.res1.ms; lv[0][p.id] = rk; info[0][p.id] = fmt(p.res1.ms); });
+    ps.forEach(p => { if (!lv[0][p.id]) { lv[0][p.id] = n; info[0][p.id] = '未完成'; } }); }
+  if (past('p2done')) { if (HG) H13.ranking(HG).forEach(o => { const id = HG.pl[o.i].id; if (ids.includes(id)) { lv[1][id] = o.rank; info[1][id] = `罚 ${o.pen}`; } });
+    ps.forEach(p => { if (!lv[1][p.id]) { lv[1][p.id] = n; info[1][p.id] = HG ? '没参加' : '跳过'; } }); }
+  if (past('p3done')) { if (CS) r3Ranking(CS).forEach(o => { const id = CS.pl[o.i].id; if (ids.includes(id)) { lv[2][id] = o.rank; info[2][id] = `抢 ${o.wins} 题`; } });
+    ps.forEach(p => { if (!lv[2][p.id]) { lv[2][p.id] = n; info[2][p.id] = CS ? '没参加' : '跳过'; } }); }
+  const rows = ps.map(p => { const l = [0, 1, 2].map(k => lv[k][p.id] || null); return {p, l, info: [0, 1, 2].map(k => info[k][p.id] || ''), sum: l.reduce((a, b) => a + (b || 0), 0)}; });
+  const key = r => [r.sum, r.l[2] || 0, r.l[1] || 0, r.l[0] || 0];
+  rows.sort((a, b) => { const A = key(a), B = key(b); for (let k = 0; k < 4; k++) if (A[k] !== B[k]) return A[k] - B[k]; return (a.p.joined || 0) - (b.p.joined || 0); });
+  let pos = 0, prevK = null; rows.forEach((r, k) => { const kk = key(r).join(','); if (kk !== prevK) pos = k + 1; prevK = kk; r.pos = pos; });
+  return rows;
+}
+function standingsTable(rows, extra) {   // extra: optional {head, cell(row, index)}
+  const t = document.createElement('table'); t.className = 'tbl';
+  const hd = document.createElement('tr'); ['名次', '玩家', '数回', 'Heavy 13', '数方格', '合计', ...(extra ? [extra.head] : [])].forEach(h => { const th = document.createElement('th'); th.textContent = h; hd.append(th); }); t.append(hd);
+  rows.forEach((r, idx) => { const tr = document.createElement('tr'); if (r.p.id === me.id) tr.className = 'me';
+    const td = (txt, cls, sub) => { const d = document.createElement('td'); d.textContent = txt; if (cls) d.className = cls; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; d.append(sm); } tr.append(d); };
+    td(`第${r.pos}`, r.pos === 1 ? 'first' : ''); td((r.p.mom ? '✿' : '') + r.p.name + (r.p.id === me.id ? '（你）' : ''), 'nm');
+    r.l.forEach((v, k) => v ? td(`第${v}`, '', r.info[k]) : td('—', 'no'));
+    td(r.l.some(Boolean) ? String(r.sum) : '—', 'tot');
+    if (extra) { const ex = extra.cell(r, idx); if (Array.isArray(ex)) td(ex[0], 'tot', ex[1]); else td(ex); }
+    t.append(tr); });
+  return t;
+}
+function openStandings() {
+  const rows = standings(), mine = rows.find(r => r.p.id === me.id), anyDone = rows.some(r => r.l.some(Boolean));
+  $('#ovrme').textContent = !anyDone ? '还没有完成任何一关' : mine ? `你现在是第 ${mine.pos} 名（合计 ${mine.sum}）` + (mine.pos === 1 ? '，领先！' : '') : '';
+  $('#ovrt').replaceChildren(standingsTable(rows));
+  $('#ovr').classList.remove('hidden');
+}
+$('#ovrx').onclick = () => $('#ovr').classList.add('hidden');
+$('#ovro').onclick = openStandings;
+
+/* ---------- reset (graybox testing only; remove later) ---------- */
+function resetLocal(inGame) {
+  for (const k of ['hb_talked','hb_ready','hb_ack','hb_res1','hb_pz']) ssDel(k);
+  me.talked = false; me.ready = ''; me.ack = ''; me.res1 = null; me.demo = ''; me.h2 = null; me.c3 = null; me.p4 = null; me.pk2 = null; WS = null; wLast = 0; wKey = '';
+  ssDel('hb_r3h');
+  CS = null; R3D = null; cbots = {}; cEndAt = 0; zoomT = -1e9; lastCph = ''; lastCi = -1; r3 = {ans: '', lock: 0, msg: '', claimed: -1, showAt: 0, lastKey: '', hintRect: null, hintUntil: 0, hints: 0};
+  pz.h = pz.h.map(r => r.map(() => 0)); pz.v = pz.v.map(r => r.map(() => 0)); pz.hints = 0; pz.start = 0; pz.done = false; pz.undo = [];
+  dz = null; B = pz; pzHeader(); DS = null; DD = null; HG = null; HD = H13.newDriver(); hEndAt = 0; gateT = -1e9; lastEv = 0; h3Key = ''; rulesLv = 0;
+  ui = {c: -1, k: -1, r: 0, sentR: 0, sentStep: -1};
+  rankShown = false; cut = null; busyFx = false; closeDlg();
+  for (const id of ['#pz', '#rules', '#rank', '#cd', '#h3', '#r3', '#wl', '#wlo', '#ovr']) $(id).classList.add('hidden');
+  $('#ok').disabled = false; $('#fx').getAnimations().forEach(a => a.cancel()); cv.getAnimations().forEach(a => a.cancel());
+  bots.forEach((b, i) => { b.ready = ''; b.ack = ''; b.res1 = null; b.fin = 0; b.demo = ''; b.dmp1 = 0; b.dmp2 = 0; b.dmp3 = 0; b.x = (8 + i * 3) * T; b.y = 26 * T; });
+  if (inGame) { $('#game').classList.remove('hidden'); me.scene = 'world'; placeByPhase(true); cam.x = me.x; cam.y = me.y; resize(); }
+  updHint(); drawPz(); hudKey = ''; miniKey = ''; presDirty = true;
+}
+let rstArm = 0;
+$('#rst').onclick = () => {   // TEST ONLY: wipe progress for everyone and go back to character creation
+  if (performance.now() - rstArm > 3000) { rstArm = performance.now(); $('#rst').textContent = '再按确认'; $('#rst').classList.add('arm');
+    setTimeout(() => { if (performance.now() - rstArm >= 2900) { $('#rst').textContent = '↺ 重来'; $('#rst').classList.remove('arm'); } }, 3000); return; }
+  rstArm = 0; $('#rst').textContent = '↺ 重来'; $('#rst').classList.remove('arm');
+  fade(() => {
+    setG({v: G.v + 1, phase: 'lobby', order: []});
+    resetLocal(false);
+    bots.length = 0;
+    me.scene = 'create'; presDirty = true;
+    for (const id of ['#game', '#pz', '#h3', '#r3', '#wl', '#rst', '#skip1']) $(id).classList.add('hidden');
+    $('#create').classList.remove('hidden'); $('#create').scrollTop = 0;
+    $('#nm').value = me.name; $('#mom').checked = me.mom; syncCreate();
+  });
+};
+
+/* ---------- skip current level (graybox testing only; remove later) ---------- */
+const L1_PHASES = ['lobby', 'walkin', 'house', 'p1rules', 'p1go'], L2_PHASES = ['p1done', 'p2rules', 'p2go'], L3_PHASES = ['p2done', 'p3rules', 'p3go'];
+const skipLv = () => L1_PHASES.includes(G.phase) ? 1 : L2_PHASES.includes(G.phase) ? 2 : L3_PHASES.includes(G.phase) ? 3 : 0;
+$('#skip1').onclick = () => {
+  const lv = skipLv(); if (!lv) return;
+  if (cut) endCut();
+  me.talked = true; ss('hb_talked', true);
+  const tag = 'p' + lv; me.ready = tag; me.ack = tag; presDirty = true;
+  bots.forEach(b => { b.ready = tag; b.ack = tag; b.demo = ''; });
+  if (lv === 1) {
+    if (B === dz) endDemo1();
+    if (!me.res1) { me.res1 = {ms: 60000 + Math.floor(Math.random() * 60000)}; ss('hb_res1', me.res1); }
+    pz.done = true;
+    bots.forEach(b => { if (!b.res1) b.res1 = {ms: 60000 + Math.floor(Math.random() * 60000)}; });
+  }
+  if (lv === 2 && DS) endDemo2();
+  if (lv === 3 && R3D) endDemo3();
+  if (!amHost()) return;
+  if (lv === 1 && me.scene === 'world' && (G.phase === 'lobby' || G.phase === 'walkin')) { me.x = 184; me.y = 17 * T + 10; me.f = 'u'; }
+  if (lv === 2 && me.scene === 'world' && G.phase === 'p1done') { me.x = 72; me.y = 252; me.f = 'u'; }
+  if (lv === 3 && me.scene === 'world' && G.phase === 'p2done') { me.x = 312; me.y = 262; me.f = 'u'; }
+  busyFx = false;
+  hostSet(['', 'p1done', 'p2done', 'p3done'][lv]);
+};
+
+/* ---------- loop ---------- */
+let last = performance.now(), acc = 0;
+let pillKey = '';
+function netPill() {
+  let t = '';
+  if (room && me.scene !== 'create') {
+    if (!netOK && netBad && performance.now() - netBad > 5000) t = '网络断了，正在重新连接…（游戏进度不会丢）';
+    else if (presErr) t = '联机出错：' + presErr;
+    else {
+      const away = [...remote.values()].filter(p => p.scene && p.scene !== 'create' && p.name && !isLive(p));
+      if (away.length) t = '等 ' + away.map(p => (p.mom ? '✿' : '') + p.name).join('、') + ' 回来（手机锁屏或切去别的 app 了）';
+    }
+  }
+  if (t === pillKey) return; pillKey = t;
+  $('#net2').textContent = t; $('#net2').classList.toggle('hidden', !t);
+}
+function frame(now) {
+  if (now - last > 1500) { graceUntil = performance.now() + 2500; presDirty = true; lastPres = 0; }   // the page was paused (locked phone, background tab)
+  acc += Math.min(250, now - last); last = now;
+  while (acc >= STEP) { acc -= STEP; try { step(STEP); } catch (err) { if (!frame.warnedS) { frame.warnedS = true; console.error(err); } } }
+  try {
+  if (me.scene === 'world') { draw(); hud(); }
+  if (me.scene === 'puzzle') minis();
+  if (me.scene === 'h13') h13Frame();
+  if (me.scene === 'r3') r3Frame();
+  if (me.scene === 'wall') wallFrame();
+  rulesTick(); netPill();
+  { const lv = skipLv(); $('#skip1').classList.toggle('hidden', me.scene === 'create' || !lv); if (lv) $('#skip1').textContent = `⏭ 跳第${'一二三'[lv - 1]}关`; $('#skip1').style.right = ($('#rst').offsetWidth + 12) + 'px'; }
+  if (me.scene === 'puzzle' && G.phase === 'p1go' && !pz.start && !pz.done) startCountdown();
+  if (me.scene === 'puzzle' && G.phase === 'p1done' && $('#rank').classList.contains('hidden') && !rankShown) { rankShown = true; showRank(); }
+  } catch (err) { if (!frame.warned) { frame.warned = true; console.error(err); } }
+  requestAnimationFrame(frame);
+}
+let rankShown = false;
+window.__hb = {me, get G() { return G; }, get HG() { return HG; }, get DS() { return DS; }, get B() { return B; }, get CS() { return CS; }, get WS() { return WS; }, AMOUNTS, RC, bots, addBot, actors, pz, PZ, DEMO1, changed, hostSet, H13, amHost, hostId, room: () => room};
+
+buildCreate(); resize(); requestAnimationFrame(frame);
+
+/* ---------- MQTT room (GitHub Pages) ----------
+   Every page sends its whole state about once a second to a topic for this game; everyone subscribes to it.
+   Two public relay servers at once: messages go to both and are de-duplicated, so the game keeps working if one is down. */
+const Q = new URLSearchParams(location.search);
+const NET_MODE = Q.get('net') || (/github\.io$/.test(location.hostname) ? 'mqtt' : 'claude');
+const ROOM_NAME = (Q.get('room') || 'ngfamily-cny2027-k7q3').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
+const BROKERS = Q.get('broker') ? Q.get('broker').split(',') : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+function mqttRoom(mqtt) {
+  const base = 'hbcny1/' + ROOM_NAME, peer = uid() + uid(), PURGE = 90000;
+  let mine = {}, seq = 0, lastSent = 0, lastBody = '', timer = 0, snap = Object.freeze([]), pcb = [], ccb = [], up = false, emitT = 0;
+  const others = new Map();   // peer -> {presence, updatedAt, heard, seq}
+  const clients = BROKERS.map(url => {
+    const c = mqtt.connect(url, {clientId: 'hb_' + peer + '_' + Math.random().toString(36).slice(2, 6), keepalive: 25, reconnectPeriod: 3000, connectTimeout: 20000, clean: true,
+      will: {topic: base + '/bye', payload: JSON.stringify({peer, clean: 0}), qos: 0, retain: false}});
+    c._heard = Date.now(); c._n = {conn: 0, close: 0}; c._url = url;
+    c.on('connect', () => { c._n.conn++; c._heard = Date.now(); c.subscribe(base + '/#', {qos: 0}, () => { c.publish(base + '/hi', JSON.stringify({peer})); flush(true); }); conn(); });
+    c.on('close', () => { c._n.close++; conn(); }); c.on('offline', conn); c.on('error', () => {});
+    c.on('message', (topic, buf) => { c._heard = Date.now(); let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (!d || d.peer === peer) return;
+      const kind = topic.slice(base.length + 1), now = Date.now();
+      if (kind === 'p' && d.p && typeof d.p === 'object') {
+        const o = others.get(d.peer);
+        if (o && d.seq <= o.seq) { o.heard = now; return; }               // same message via the other server
+        const body = JSON.stringify(d.p), changed = !o || o.body !== body;
+        others.set(d.peer, {presence: Object.freeze(d.p), body, seq: d.seq, heard: now, updatedAt: changed ? now : o.updatedAt});
+        if (changed) emit();
+      } else if (kind === 'hi') flush(true);
+      else if (kind === 'bye' && d.clean) { if (others.delete(d.peer)) emit(); }   // closed the page; a dropped connection just goes quiet
+    });
+    return c;
+  });
+  function conn() { const c = clients.some(x => x.connected); if (c !== up) { up = c; ccb.forEach(f => f(up)); emit(); } }
+  function emit() { if (emitT) return; emitT = setTimeout(() => { emitT = 0;
+    snap = Object.freeze([{peer, isMe: true, sameTab: true, kind: 'viewer', guest: false, by: null, presence: Object.freeze(mine), updatedAt: Date.now()},
+      ...[...others].map(([k, o]) => ({peer: k, isMe: false, sameTab: false, kind: 'viewer', guest: false, by: null, presence: o.presence, updatedAt: o.updatedAt}))]);
+    const ch = {peers: snap, joined: [], left: [], updated: []}; pcb.forEach(f => f(ch)); }, 30); }
+  function flush(force) {
+    const now = Date.now(), body = JSON.stringify(mine);
+    if (!force && body === lastBody && now - lastSent < 1000) return;
+    if (!force && now - lastSent < 250) { clearTimeout(timer); timer = setTimeout(() => flush(false), 260 - (now - lastSent)); return; }
+    lastSent = now; lastBody = body; const msg = JSON.stringify({peer, seq: ++seq, p: mine});
+    clients.forEach(c => { if (c.connected) c.publish(base + '/p', msg, {qos: 0}); });
+  }
+  // health check: every page hears its own heartbeat back; silence means a dead connection (phone was locked) -> reconnect
+  // only a connection that LOOKS open but has gone silent is restarted (and at most every 30 s); the library's own reconnect handles
+  // real drops -- reconnecting on top of it would cut slow handshakes short and make the server kick the duplicate session
+  function heal() { const now = Date.now(); clients.forEach(c => {
+    if (c.connected && now - c._heard > 15000 && now - (c._healed || 0) > 30000) { c._healed = now; c._heard = now;
+      try { c.end(true, {}, () => setTimeout(() => { try { c.reconnect(); } catch (e) {} }, 300)); } catch (e) {} } }); conn(); }
+  let lastTick = Date.now();
+  setInterval(() => { lastTick = Date.now(); heal(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); setTimeout(heal, 300); flush(true); } });
+  setInterval(() => { const now = Date.now(); let ch = false; for (const [k, o] of others) if (now - o.heard > PURGE) { others.delete(k); ch = true; } if (ch) emit(); flush(false); }, 1000);
+  addEventListener('pagehide', () => { const m = JSON.stringify({peer, clean: 1}); clients.forEach(c => { try { if (c.connected) c.publish(base + '/bye', m); } catch (e) {} }); });
+  emit();
+  return {
+    presence: async patch => { const m = {...mine}; for (const k in patch) { if (patch[k] === null) delete m[k]; else m[k] = patch[k]; } mine = m; flush(false); emit(); },
+    peers: () => snap,
+    onPeers: (f, onErr) => { pcb.push(f); setTimeout(() => f({peers: snap, joined: snap, left: [], updated: []}), 0); return () => { pcb = pcb.filter(x => x !== f); }; },
+    onConnection: f => { ccb.push(f); setTimeout(() => f(up), 0); return () => { ccb = ccb.filter(x => x !== f); }; },
+    connected: () => up,
+    servers: () => clients.filter(c => c.connected).length + '/' + clients.length,
+    diag: () => clients.map(c => ({url: c._url, connected: c.connected, conn: c._n.conn, close: c._n.close, quiet: Date.now() - c._heard})),
+  };
+}
+/* ---------- connect ---------- */
+function setNet(t) { netState = t; $('#netc').textContent = t; }
+(async () => {
+  if (NET_MODE === 'mqtt') {
+    setNet('联机：正在连接服务器…');
+    try { if (!window.mqtt) await loadScript('mqtt.min.js'); } catch (e) { setNet('联机：载入联机程序失败，请重新整理页面'); return; }
+    room = mqttRoom(window.mqtt);
+    const upd = () => { const all = room.peers(), n = all.filter(p => p.presence && p.presence.hb && p.presence.hb.scene && p.presence.hb.scene !== 'create').length;
+      setNet(room.connected() ? `联机：已连接（服务器 ${room.servers()}）· 打开游戏的手机 ${all.length} 台 · 已进场 ${n} 人` : '联机：连接服务器中…（检查网络）'); };
+    room.onPeers(upd);
+    room.onConnection(c => { netOK = c; if (c) { if (netBad) graceUntil = performance.now() + 2500; netBad = 0; presDirty = true; } else netBad = netBad || performance.now(); upd(); });
+    setInterval(upd, 2000); presDirty = true; return;
+  }
+  // the host app may add window.claude a little after this script runs (phone app), so wait for it
+  for (let i = 0; i < 80 && !(window.claude && window.claude.use); i++) { setNet(`联机：等待 Claude 准备好…（${Math.ceil((80 - i) / 4)}）`); await new Promise(r => setTimeout(r, 250)); }
+  if (!(window.claude && window.claude.use)) { setNet('联机：这个页面没有联机功能（单机）。请在 claude.ai 或 Claude app 里打开游戏链接'); return; }
+  setNet('联机：正在进入房间…');
+  try { room = await window.claude.use('room'); } catch (e) { room = null; setNet('联机：出错 ' + ((e && (e.code || e.message)) || '')); return; }
+  if (!room) { setNet('联机：这里连不上房间（单机）。试试用浏览器打开 claude.ai 的游戏链接'); return; }
+  const upd = () => {
+    const all = room.peers().filter(p => p.kind === 'viewer'), n = all.filter(p => p.presence && p.presence.hb && p.presence.hb.scene && p.presence.hb.scene !== 'create').length;
+    setNet(room.connected() ? `联机：已连接 · 打开游戏的页面 ${all.length} 个 · 已进场 ${n} 人` : '联机：连接中…');
+  };
+  room.onPeers(upd, e => { setNet('联机：不可用（' + ((e && e.code) || '错误') + '），先单机'); room = null; });
+  room.onConnection(c => { netOK = c; if (c) { if (netBad) graceUntil = performance.now() + 2500; netBad = 0; presDirty = true; } else netBad = netBad || performance.now(); upd(); });
+  presDirty = true;
+})();
+}
+</script>
+</body>
+</html>
