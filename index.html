@@ -1009,7 +1009,7 @@ function hostId() {
   real.sort((a, b) => a.joined - b.joined || (a.id < b.id ? -1 : 1));
   return real.length ? real[0].id : me.id;
 }
-const amHost = () => me.scene !== 'create' && hostId() === me.id && performance.now() > graceUntil && (!room || netOK);
+const amHost = () => me.scene !== 'create' && hostId() === me.id && performance.now() > graceUntil && (!room || netOK || performance.now() - netBad < 5000);
 
 /* ---------- multiplayer ---------- */
 function presence() {
@@ -2344,7 +2344,7 @@ let pillKey = '';
 function netPill() {
   let t = '';
   if (room && me.scene !== 'create') {
-    if (!netOK && netBad && performance.now() - netBad > 2000) t = '网络断了，正在重新连接…（游戏进度不会丢）';
+    if (!netOK && netBad && performance.now() - netBad > 5000) t = '网络断了，正在重新连接…（游戏进度不会丢）';
     else if (presErr) t = '联机出错：' + presErr;
     else {
       const away = [...remote.values()].filter(p => p.scene && p.scene !== 'create' && p.name && !isLive(p));
@@ -2389,11 +2389,11 @@ function mqttRoom(mqtt) {
   let mine = {}, seq = 0, lastSent = 0, lastBody = '', timer = 0, snap = Object.freeze([]), pcb = [], ccb = [], up = false, emitT = 0;
   const others = new Map();   // peer -> {presence, updatedAt, heard, seq}
   const clients = BROKERS.map(url => {
-    const c = mqtt.connect(url, {clientId: 'hb_' + peer + '_' + Math.random().toString(36).slice(2, 6), keepalive: 20, reconnectPeriod: 2500, connectTimeout: 9000, clean: true,
+    const c = mqtt.connect(url, {clientId: 'hb_' + peer + '_' + Math.random().toString(36).slice(2, 6), keepalive: 25, reconnectPeriod: 3000, connectTimeout: 20000, clean: true,
       will: {topic: base + '/bye', payload: JSON.stringify({peer, clean: 0}), qos: 0, retain: false}});
-    c._heard = Date.now();
-    c.on('connect', () => { c._heard = Date.now(); c.subscribe(base + '/#', {qos: 0}, () => { c.publish(base + '/hi', JSON.stringify({peer})); flush(true); }); conn(); });
-    c.on('close', conn); c.on('offline', conn); c.on('error', () => {});
+    c._heard = Date.now(); c._n = {conn: 0, close: 0}; c._url = url;
+    c.on('connect', () => { c._n.conn++; c._heard = Date.now(); c.subscribe(base + '/#', {qos: 0}, () => { c.publish(base + '/hi', JSON.stringify({peer})); flush(true); }); conn(); });
+    c.on('close', () => { c._n.close++; conn(); }); c.on('offline', conn); c.on('error', () => {});
     c.on('message', (topic, buf) => { c._heard = Date.now(); let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; } if (!d || d.peer === peer) return;
       const kind = topic.slice(base.length + 1), now = Date.now();
       if (kind === 'p' && d.p && typeof d.p === 'object') {
@@ -2415,17 +2415,19 @@ function mqttRoom(mqtt) {
   function flush(force) {
     const now = Date.now(), body = JSON.stringify(mine);
     if (!force && body === lastBody && now - lastSent < 1000) return;
-    if (!force && now - lastSent < 180) { clearTimeout(timer); timer = setTimeout(() => flush(false), 190 - (now - lastSent)); return; }
+    if (!force && now - lastSent < 250) { clearTimeout(timer); timer = setTimeout(() => flush(false), 260 - (now - lastSent)); return; }
     lastSent = now; lastBody = body; const msg = JSON.stringify({peer, seq: ++seq, p: mine});
     clients.forEach(c => { if (c.connected) c.publish(base + '/p', msg, {qos: 0}); });
   }
   // health check: every page hears its own heartbeat back; silence means a dead connection (phone was locked) -> reconnect
-  function heal(force) { const now = Date.now(); clients.forEach(c => {
-    if (c.connected && (force || now - c._heard > 7000)) { c._heard = now; try { c.end(true, {}, () => c.reconnect()); } catch (e) {} }
-    else if (!c.connected && !c.reconnecting && !c.disconnecting) { try { c.reconnect(); } catch (e) {} } }); conn(); }
+  // only a connection that LOOKS open but has gone silent is restarted (and at most every 30 s); the library's own reconnect handles
+  // real drops -- reconnecting on top of it would cut slow handshakes short and make the server kick the duplicate session
+  function heal() { const now = Date.now(); clients.forEach(c => {
+    if (c.connected && now - c._heard > 15000 && now - (c._healed || 0) > 30000) { c._healed = now; c._heard = now;
+      try { c.end(true, {}, () => setTimeout(() => { try { c.reconnect(); } catch (e) {} }, 300)); } catch (e) {} } }); conn(); }
   let lastTick = Date.now();
-  setInterval(() => { if (Date.now() - lastTick > 5000) heal(false); lastTick = Date.now(); heal(false); }, 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); setTimeout(() => heal(false), 300); flush(true); } });
+  setInterval(() => { lastTick = Date.now(); heal(); }, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); setTimeout(heal, 300); flush(true); } });
   setInterval(() => { const now = Date.now(); let ch = false; for (const [k, o] of others) if (now - o.heard > PURGE) { others.delete(k); ch = true; } if (ch) emit(); flush(false); }, 1000);
   addEventListener('pagehide', () => { const m = JSON.stringify({peer, clean: 1}); clients.forEach(c => { try { if (c.connected) c.publish(base + '/bye', m); } catch (e) {} }); });
   emit();
@@ -2436,6 +2438,7 @@ function mqttRoom(mqtt) {
     onConnection: f => { ccb.push(f); setTimeout(() => f(up), 0); return () => { ccb = ccb.filter(x => x !== f); }; },
     connected: () => up,
     servers: () => clients.filter(c => c.connected).length + '/' + clients.length,
+    diag: () => clients.map(c => ({url: c._url, connected: c.connected, conn: c._n.conn, close: c._n.close, quiet: Date.now() - c._heard})),
   };
 }
 /* ---------- connect ---------- */
